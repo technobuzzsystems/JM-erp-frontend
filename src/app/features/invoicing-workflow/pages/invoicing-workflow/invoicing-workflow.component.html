@@ -1,0 +1,609 @@
+<div class="invoicing-workflow space-y-3 no-print">
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h2 class="text-lg font-bold text-slate-900 leading-tight">{{ pageTitle() }}</h2>
+      <p class="text-xs text-slate-500 mt-1">{{ pageSubtitle() }}</p>
+    </div>
+    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold border border-slate-200 shrink-0">
+      {{ total() }} {{ countLabel() }}
+    </span>
+  </div>
+
+  <div class="max-w-md">
+    <input
+      type="text"
+      [(ngModel)]="searchQuery"
+      (ngModelChange)="onSearchChange()"
+      [placeholder]="searchPlaceholder()"
+      class="w-full px-3 py-1.5 rounded-md bg-white border border-slate-200 text-sm outline-none focus:border-emerald-500"
+    />
+  </div>
+
+  @if (activeTab() === 'pending' && selectedCount() > 0) {
+    <div class="sticky top-0 z-20 rounded-md bg-white border border-slate-200 px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="text-xs text-slate-700 min-w-0 truncate">
+        <span class="font-bold text-slate-900">{{ selectedCount() }} Jobs Selected</span>
+        <span class="text-slate-400"> · </span>
+        <span class="font-semibold text-slate-800">{{ selectedCustomerName() | customerName }}</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button"
+                (click)="clearSelection()"
+                class="px-2.5 py-1 rounded-md border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+          Clear Selection
+        </button>
+        @if (canManage()) {
+          <button type="button"
+                  [disabled]="selectedCount() < 2 || actionLoading()"
+                  (click)="openMergeStudio()"
+                  class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold disabled:opacity-50">
+            Merge Invoice →
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="py-10 text-center text-slate-500 text-sm">Loading...</div>
+  } @else if (activeTab() === 'pending') {
+    @if (!jobCards().length) {
+      <div class="py-10 text-center text-slate-500 text-sm rounded-md bg-white border border-slate-200">
+        {{ emptyMessage() }}
+      </div>
+    } @else {
+      <div class="space-y-4">
+        @for (group of customerGroups(); track group.customerId) {
+          <section class="customer-group" [class.customer-group--locked]="isGroupLocked(group)">
+            <div class="flex items-center justify-between gap-3 pb-1.5 border-b border-slate-200">
+              <div class="min-w-0">
+                <h3 class="text-[13px] font-bold tracking-wide text-slate-900 uppercase leading-tight">{{ group.customerName | customerName }}</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">{{ jobsReadyLabel(group.jobs.length) }}</p>
+              </div>
+              @if (canManage()) {
+                <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 shrink-0"
+                       [class.opacity-40]="isGroupLocked(group)">
+                  <input type="checkbox"
+                         [checked]="isGroupFullySelected(group)"
+                         [indeterminate]="isGroupPartiallySelected(group)"
+                         [disabled]="isGroupLocked(group)"
+                         (change)="onGroupCheck(group, $event)"
+                         class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                  Select All
+                </label>
+              }
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
+              <table class="pending-jobs-table">
+                <thead>
+                  <tr>
+                    <th class="w-10"></th>
+                    <th>Job Card</th>
+                    <th>Material / Thickness</th>
+                    <th class="text-right">Quantity</th>
+                    <th>PO</th>
+                    <th>Cutting QC</th>
+                    <th>Bending QC</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (job of group.jobs; track job.id) {
+                    <tr [class.row-selected]="isSelected(job.id)"
+                        [class.row-disabled]="!canSelectJob(job) && !isSelected(job.id)">
+                      <td>
+                        @if (canManage()) {
+                          <input type="checkbox"
+                                 [checked]="isSelected(job.id)"
+                                 [disabled]="!canSelectForMerge(job) && !isSelected(job.id)"
+                                 (change)="onJobCheck(job, $event)"
+                                 class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                        }
+                      </td>
+                      <td>
+                        <div class="font-semibold text-emerald-600 leading-tight">{{ job.job_number }}</div>
+                        <div class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5">#{{ job.id }}</div>
+                      </td>
+                      <td class="text-slate-800">{{ job.material_name }} / {{ job.thickness_mm }}mm</td>
+                      <td class="text-right text-slate-800 tabular-nums">{{ job.job_qty ?? '—' }}</td>
+                      <td>
+                        @if (jobHasPo(job)) {
+                          <span class="qc-badge qc-badge--passed">With PO</span>
+                        } @else {
+                          <span class="qc-badge qc-badge--na">No PO</span>
+                        }
+                      </td>
+                      <td><span [class]="qcBadgeClass(cuttingQcLabel(job))">{{ cuttingQcLabel(job) }}</span></td>
+                      <td><span [class]="qcBadgeClass(bendingQcLabel(job))">{{ bendingQcLabel(job) }}</span></td>
+                      <td>
+                        <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                          <a [routerLink]="['/production/job-cards', job.id, 'view']"
+                             [queryParams]="{ returnTo: currentRoute() }"
+                             class="action-link">View</a>
+                          <button type="button"
+                                  [disabled]="actionLoading()"
+                                  (click)="previewInvoiceForJob(job)"
+                                  class="action-link disabled:opacity-50">Preview</button>
+                          @if (canManage()) {
+                            <button type="button"
+                                    [disabled]="actionLoading()"
+                                    (click)="openInvoiceDialog(job)"
+                                    class="action-invoice disabled:opacity-50">Create Invoice</button>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="md:hidden divide-y divide-slate-100">
+              @for (job of group.jobs; track job.id) {
+                <div class="py-2.5"
+                     [class.bg-emerald-50/40]="isSelected(job.id)"
+                     [class.opacity-50]="!canSelectJob(job) && !isSelected(job.id)">
+                  <div class="flex items-start gap-2">
+                    @if (canManage()) {
+                      <input type="checkbox"
+                             [checked]="isSelected(job.id)"
+                             [disabled]="!canSelectForMerge(job) && !isSelected(job.id)"
+                             (change)="onJobCheck(job, $event)"
+                             class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                    }
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <div class="font-semibold text-sm text-emerald-600 leading-tight">{{ job.job_number }}</div>
+                          <div class="text-[10px] text-slate-400 font-mono">#{{ job.id }}</div>
+                        </div>
+                        <div class="text-xs text-slate-800 tabular-nums">Qty {{ job.job_qty ?? '—' }}</div>
+                      </div>
+                      <div class="mt-1 text-xs text-slate-700">{{ job.material_name }} / {{ job.thickness_mm }}mm</div>
+                      @if (jobHasPo(job)) {
+                        <div class="mt-1 text-[10px] font-semibold text-emerald-700">With PO — enter qty and price to invoice</div>
+                      }
+                      <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1">
+                          <span class="text-[10px] text-slate-400">Cutting</span>
+                          <span [class]="qcBadgeClass(cuttingQcLabel(job))">{{ cuttingQcLabel(job) }}</span>
+                        </span>
+                        <span class="inline-flex items-center gap-1">
+                          <span class="text-[10px] text-slate-400">Bending</span>
+                          <span [class]="qcBadgeClass(bendingQcLabel(job))">{{ bendingQcLabel(job) }}</span>
+                        </span>
+                      </div>
+                      <div class="mt-2 flex items-center gap-1.5">
+                        <a [routerLink]="['/production/job-cards', job.id, 'view']"
+                           [queryParams]="{ returnTo: currentRoute() }"
+                           class="action-link">View</a>
+                        <button type="button"
+                                [disabled]="actionLoading()"
+                                (click)="previewInvoiceForJob(job)"
+                                class="action-link disabled:opacity-50">Preview</button>
+                        @if (canManage()) {
+                          <button type="button"
+                                  [disabled]="actionLoading()"
+                                  (click)="openInvoiceDialog(job)"
+                                  class="action-invoice disabled:opacity-50">Create Invoice</button>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    }
+  } @else {
+    @if (!invoices().length) {
+      <div class="py-16 text-center text-slate-500 text-sm rounded-xl bg-white border border-slate-200 shadow-sm">
+        {{ emptyMessage() }}
+      </div>
+    } @else {
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        @for (invoice of invoices(); track invoice.id) {
+          <article class="p-4 rounded-xl bg-white border border-slate-200 shadow-sm space-y-3">
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <h4 class="font-bold text-sm text-emerald-600">{{ invoice.invoice_number }}</h4>
+                <p class="text-[10px] text-slate-500 mt-0.5">{{ invoice.invoice_type }}</p>
+              </div>
+              <span class="px-2 py-0.5 text-[9px] font-bold uppercase rounded-md border"
+                    [class.bg-emerald-50]="invoice.status === 'Paid'"
+                    [class.text-emerald-700]="invoice.status === 'Paid'"
+                    [class.border-emerald-200]="invoice.status === 'Paid'"
+                    [class.bg-amber-50]="invoice.status !== 'Paid'"
+                    [class.text-amber-700]="invoice.status !== 'Paid'"
+                    [class.border-amber-200]="invoice.status !== 'Paid'">
+                {{ invoice.status || 'Unpaid' }}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-1.5 text-xs">
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-500 shrink-0">Job Cards:</span>
+                <span class="font-semibold text-slate-900">
+                  @if ((invoice.job_card_count || 0) > 1) {
+                    {{ invoice.job_card_count }} Job Cards Included
+                  } @else {
+                    {{ invoice.jobCard?.job_number || invoice.jobCards?.[0]?.job_number || 'N/A' }}
+                  }
+                </span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-500 shrink-0">Customer:</span>
+                <span class="font-semibold text-slate-900 text-right truncate">{{ (invoice.customer?.company_name || 'N/A') | customerName }}</span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-500 shrink-0">Material:</span>
+                <span class="font-semibold text-slate-900">{{ invoice.jobCard?.material_name || 'N/A' }} / {{ invoice.jobCard?.thickness_mm || '—' }}mm</span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-500 shrink-0">Total:</span>
+                <span class="font-bold text-emerald-600">₹{{ invoice.total_amount | number:'1.2-2' }}</span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-500 shrink-0">Date:</span>
+                <span class="font-semibold text-slate-900">{{ invoice.invoice_date | date:'dd MMM yyyy' }}</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+              @if ((invoice.jobCards?.length || 0) > 1) {
+                @for (job of invoice.jobCards; track job.id) {
+                  <a [routerLink]="['/production/job-cards', job.id, 'view']"
+                     [queryParams]="{ returnTo: currentRoute() }"
+                     class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800">
+                    {{ job.job_number }}
+                  </a>
+                }
+              } @else if (invoice.jobCard?.id) {
+                <a [routerLink]="['/production/job-cards', invoice.jobCard!.id, 'view']"
+                   [queryParams]="{ returnTo: currentRoute() }"
+                   class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800">
+                  View Job
+                </a>
+              }
+              <button type="button"
+                      [disabled]="actionLoading()"
+                      (click)="viewInvoice(invoice.id!)"
+                      class="flex-1 min-w-[7rem] py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50">
+                View Invoice
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+
+  @if (!loading() && (jobCards().length || invoices().length)) {
+        <div class="flex flex-col sm:flex-row items-center justify-between pt-4 pb-2 text-xs text-slate-500 border-t border-slate-100 mt-4 gap-4">
+      <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+        <div class="flex items-center gap-2">
+          <span>Items per page:</span>
+          <select [ngModel]="limit()" (ngModelChange)="onLimitChange($event)"
+                  class="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white transition-colors text-xs font-medium text-slate-700 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer">
+            @for (opt of limitOptions; track opt) {
+              <option [value]="opt">{{ opt }}</option>
+            }
+          </select>
+        </div>
+        <span class="font-medium text-slate-600 hidden sm:inline">
+          Showing {{ total() === 0 ? 0 : (page() - 1) * limit() + 1 }} - {{ Math.min(page() * limit(), total()) }} of {{ total() }}
+        </span>
+        <span class="font-medium text-slate-600 sm:hidden">
+          {{ total() === 0 ? 0 : (page() - 1) * limit() + 1 }}-{{ Math.min(page() * limit(), total()) }} / {{ total() }}
+        </span>
+      </div>
+      
+      <div class="flex items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-end bg-slate-50/80 p-1 rounded-xl border border-slate-100">
+        <button type="button" [disabled]="page() <= 1 || loading()" (click)="goToPage(1)" title="First Page"
+                class="flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-white hover:shadow-sm disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all">
+          <span class="material-symbols-outlined text-[18px]">keyboard_double_arrow_left</span>
+        </button>
+        <button type="button" [disabled]="page() <= 1 || loading()" (click)="goToPage(page() - 1)" title="Previous Page"
+                class="flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-white hover:shadow-sm disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all">
+          <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+        </button>
+        
+        <div class="flex items-center justify-center px-2 min-w-[3rem] font-semibold text-slate-700">
+          {{ page() }} / {{ totalPages() || 1 }}
+        </div>
+        
+        <button type="button" [disabled]="page() >= totalPages() || loading()" (click)="goToPage(page() + 1)" title="Next Page"
+                class="flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-white hover:shadow-sm disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all">
+          <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+        </button>
+        <button type="button" [disabled]="page() >= totalPages() || loading()" (click)="goToPage(totalPages())" title="Last Page"
+                class="flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-white hover:shadow-sm disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all">
+          <span class="material-symbols-outlined text-[18px]">keyboard_double_arrow_right</span>
+        </button>
+      </div>
+    </div>
+  }
+</div>
+
+@if (showMergeStudio()) {
+  <div class="merge-studio no-print">
+    <header class="merge-studio__header">
+      <div class="min-w-0">
+        <div class="merge-studio__kicker">Combined Invoice</div>
+        <h3 class="merge-studio__title">{{ selectedCustomerName() | customerName }}</h3>
+        <p class="merge-studio__meta">{{ selectedCount() }} Job Cards included · Invoice not saved yet</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="merge-studio__draft">Draft</span>
+        <button type="button" (click)="closeMergeStudio()" class="merge-studio__icon-btn" aria-label="Close">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="merge-studio__body">
+      <aside class="merge-studio__panel">
+        <section class="merge-studio__section">
+          <h4>Invoice details</h4>
+          <div class="merge-studio__fields">
+            <label>
+              <span>Invoice Date</span>
+              <input type="date" [(ngModel)]="mergeInvoiceDate" (ngModelChange)="refreshMergePreview()" />
+            </label>
+            <label>
+              <span>Type</span>
+              <select [(ngModel)]="mergeInvoiceType" (ngModelChange)="refreshMergePreview()">
+                <option value="Tax Invoice">Tax Invoice</option>
+                <option value="Proforma Invoice">Proforma</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="merge-studio__section merge-studio__jobs">
+          <div class="flex items-center justify-between gap-2">
+            <h4>Included jobs</h4>
+            <span class="merge-studio__count">{{ selectedCount() }}</span>
+          </div>
+          <table class="merge-jobs-table">
+            <thead>
+              <tr>
+                <th>Job Card</th>
+                <th class="text-right">Qty</th>
+                <th class="text-right">Amount</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (job of selectedJobs(); track job.id) {
+                <tr>
+                  <td>
+                    <div class="job-no">{{ job.job_number }}</div>
+                    <div class="job-spec">{{ job.material_name }} / {{ job.thickness_mm }}mm</div>
+                  </td>
+                  <td class="text-right tabular-nums">{{ job.job_qty ?? '—' }}</td>
+                  <td class="text-right tabular-nums">
+                    @if (mergeJobAmount(job.id) != null) {
+                      ₹{{ mergeJobAmount(job.id)! | number:'1.2-2' }}
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td class="text-right">
+                    <button type="button" (click)="removeJobFromMerge(job)" class="merge-remove" title="Remove from invoice">Remove</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+
+        @if (mergePreview(); as preview) {
+          <section class="merge-studio__totals">
+            <div><span>Subtotal</span><span>₹{{ preview.subtotal | number:'1.2-2' }}</span></div>
+            <div><span>Tax</span><span>₹{{ preview.tax_amount | number:'1.2-2' }}</span></div>
+            <div class="grand"><span>Grand Total</span><span>₹{{ preview.total_amount | number:'1.2-2' }}</span></div>
+          </section>
+        }
+      </aside>
+
+      <main class="merge-studio__preview">
+        @if (mergePreview(); as preview) {
+          <div class="merge-paper">
+            <app-invoice-print [invoice]="preview" [isDraft]="true" />
+          </div>
+        } @else if (!mergePreviewLoading()) {
+          <div class="merge-studio__empty">Invoice preview is unavailable.</div>
+        }
+        @if (mergePreviewLoading()) {
+          <div class="merge-studio__loading">Preparing invoice preview...</div>
+        }
+      </main>
+    </div>
+
+    <footer class="merge-studio__footer">
+      <button type="button"
+              [disabled]="actionLoading()"
+              (click)="closeMergeStudio()"
+              class="merge-btn merge-btn--ghost">
+        Back
+      </button>
+      <div class="merge-studio__footer-right">
+        @if (mergePreview(); as preview) {
+          <div class="merge-studio__footer-total">
+            <span>Payable</span>
+            <strong>₹{{ preview.total_amount | number:'1.2-2' }}</strong>
+          </div>
+        }
+        <button type="button"
+                [disabled]="actionLoading() || mergePreviewLoading() || !mergePreview()"
+                (click)="confirmMergeInvoice()"
+                class="merge-btn merge-btn--primary">
+          {{ actionLoading() ? 'Creating invoice...' : 'Create Combined Invoice' }}
+        </button>
+      </div>
+    </footer>
+  </div>
+}
+
+@if (showInvoiceDialog()) {
+  <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm no-print">
+    <div class="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-gray-200 shadow-2xl p-5 md:p-6 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+        <div>
+          <h3 class="text-lg font-bold text-gray-900">Create Invoice</h3>
+          <p class="text-xs text-gray-500 mt-1">
+            @if (jobHasPo(invoiceTargetJob())) {
+              Job {{ invoiceTargetJob()?.job_number }} has a PO. Enter quantity and unit price, then create the invoice.
+            } @else {
+              Job {{ invoiceTargetJob()?.job_number }} will move to Dispatch after invoice creation.
+            }
+          </p>
+        </div>
+        <button type="button"
+                (click)="previewDraftFromDialog()"
+                class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-200 hover:bg-slate-600 text-gray-900">
+          Preview Invoice
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="space-y-4 text-xs">
+          <div>
+            <label class="block text-gray-500 mb-1">Invoice Type</label>
+            <select [(ngModel)]="invoiceType"
+                    class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm outline-none focus:border-emerald-500/50 text-gray-900">
+              <option value="Tax Invoice">Tax Invoice (18% GST)</option>
+              <option value="Proforma Invoice">Proforma Invoice</option>
+            </select>
+          </div>
+          @if (jobHasPo(invoiceTargetJob())) {
+            <div>
+              <label class="block text-gray-500 mb-1">Quantity (parts)</label>
+              <input type="number"
+                     [(ngModel)]="invoiceQty"
+                     (ngModelChange)="onInvoiceLineChange()"
+                     min="1"
+                     step="1"
+                     class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm outline-none focus:border-emerald-500/50" />
+            </div>
+            <div>
+              <label class="block text-gray-500 mb-1">Unit Price (₹)</label>
+              <input type="number"
+                     [(ngModel)]="invoiceUnitPrice"
+                     (ngModelChange)="onInvoiceLineChange()"
+                     min="0.01"
+                     step="0.01"
+                     class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm outline-none focus:border-emerald-500/50" />
+            </div>
+          } @else {
+            <div>
+              <label class="block text-gray-500 mb-1">Subtotal Amount (₹)</label>
+              <input type="number"
+                     [(ngModel)]="invoiceSubtotal"
+                     min="0"
+                     step="0.01"
+                     class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm outline-none focus:border-emerald-500/50" />
+            </div>
+          }
+          <div class="rounded-xl bg-white/50 border border-gray-200 p-3 space-y-1 text-gray-900">
+            @if (jobHasPo(invoiceTargetJob())) {
+              <div class="flex justify-between"><span>Qty × Price</span><span>{{ invoiceQty || 0 }} × ₹{{ (invoiceUnitPrice || 0) | number:'1.2-2' }}</span></div>
+              <div class="flex justify-between"><span>Subtotal</span><span>₹{{ invoiceLineTotal() | number:'1.2-2' }}</span></div>
+            }
+            <div class="flex justify-between"><span>GST ({{ taxRatePct }}%)</span><span>₹{{ estimatedTax() | number:'1.2-2' }}</span></div>
+            <div class="flex justify-between font-bold text-emerald-400"><span>Total</span><span>₹{{ estimatedTotal() | number:'1.2-2' }}</span></div>
+          </div>
+
+          <div class="rounded-xl bg-white/40 border border-gray-200 p-3 space-y-1 text-gray-500">
+            <div><span class="text-gray-500">Job Card:</span> {{ invoiceTargetJob()?.job_number }}</div>
+            <div><span class="text-gray-500">Customer:</span> {{ invoiceTargetJob()?.customer?.company_name | customerName }}</div>
+            <div><span class="text-gray-500">Material:</span> {{ invoiceTargetJob()?.material_name }} / {{ invoiceTargetJob()?.thickness_mm }}mm</div>
+            @if (invoiceTargetJob()?.customer_po_no) {
+              <div><span class="text-gray-500">Customer PO:</span> {{ invoiceTargetJob()?.customer_po_no }}</div>
+            }
+          </div>
+        </div>
+
+        @if (draftInvoicePreview(); as preview) {
+          <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white ">
+            <app-invoice-print [invoice]="preview" [isDraft]="true" />
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2 pt-2">
+        <button type="button"
+                [disabled]="actionLoading()"
+                (click)="closeInvoiceDialog()"
+                class="flex-1 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-100 text-sm font-semibold text-gray-900">
+          Cancel
+        </button>
+        <button type="button"
+                [disabled]="actionLoading()"
+                (click)="submitInvoice()"
+                class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold disabled:opacity-50">
+          Create & Send to Dispatch
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showInvoiceView() && displayedInvoice(); as invoice) {
+  <div class="fixed inset-0 z-[110] flex items-center justify-center p-4 no-print bg-slate-900/50 backdrop-blur-sm">
+    <div class="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-gray-200 shadow-2xl p-5 md:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-bold text-gray-900">
+            {{ invoiceIsDraft() ? 'Invoice Preview' : 'Invoice' }} — {{ invoice.invoice_number }}
+          </h3>
+          <p class="text-xs text-gray-500 mt-1">
+            @if ((invoice.job_card_count || 0) > 1) {
+              {{ invoice.job_card_count }} Job Cards Included | {{ invoice.customer?.company_name | customerName }}
+            } @else {
+              Job Card {{ invoice.jobCard?.job_number }} | {{ invoice.customer?.company_name | customerName }}
+            }
+          </p>
+          @if ((invoice.jobCards?.length || 0) > 1) {
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              @for (job of invoice.jobCards; track job.id) {
+                <a [routerLink]="['/production/job-cards', job.id, 'view']"
+                   [queryParams]="{ returnTo: currentRoute() }"
+                   class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                  {{ job.job_number }} · ₹{{ (job.subtotal || 0) | number:'1.0-0' }}
+                </a>
+              }
+            </div>
+          }
+        </div>
+        <div class="flex gap-2">
+          <button type="button"
+                  (click)="printInvoice()"
+                  class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">
+            Print Invoice
+          </button>
+          <button type="button"
+                  (click)="closeInvoiceView()"
+                  class="w-9 h-9 rounded-xl border border-gray-200 text-gray-500 hover:text-gray-900 hover:bg-gray-100 text-xl leading-none flex items-center justify-center"
+                  aria-label="Close">
+            ×
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white ">
+        <app-invoice-print [invoice]="invoice" [isDraft]="invoiceIsDraft()" />
+      </div>
+    </div>
+  </div>
+}
+
+<div class="print-only">
+  @if (displayedInvoice(); as invoice) {
+    <app-invoice-print [invoice]="invoice" [isDraft]="invoiceIsDraft()" />
+  }
+</div>

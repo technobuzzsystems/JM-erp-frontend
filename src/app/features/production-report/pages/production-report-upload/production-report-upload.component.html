@@ -1,0 +1,204 @@
+<div class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+  <app-page-back-nav [label]="'Back to Job Card'" [route]="backRoute()"></app-page-back-nav>
+
+  <div class="flex items-start justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold text-gray-900 tracking-tight">Production Report</h1>
+      <p class="text-sm text-gray-500 mt-1">
+        Upload a machine-generated Production Report (PDF, JPG or PNG). Review extracted values before saving.
+      </p>
+    </div>
+    <div *ngIf="parsingMethod()" class="text-xs font-medium px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">
+      Method: {{ parsingMethod() }}
+    </div>
+  </div>
+
+  <!-- Upload zone -->
+  <div
+    class="rounded-xl border-2 border-dashed p-8 text-center transition-colors"
+    [class.border-emerald-400]="dragOver()"
+    [class.bg-emerald-50/40]="dragOver()"
+    [class.border-gray-300]="!dragOver()"
+    [class.bg-white]="!dragOver()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <div class="mx-auto max-w-md space-y-3">
+      <div class="text-base font-semibold text-gray-800">Drag & Drop Production Report</div>
+      <p class="text-sm text-gray-500">PDF, JPG or PNG · Max 25MB</p>
+      <label class="erp-btn-primary cursor-pointer inline-flex">
+        Choose File
+        <input type="file" class="hidden" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+               (change)="onFileSelected($event)" />
+      </label>
+      <p *ngIf="selectedFile()" class="text-xs text-gray-600 pt-1">{{ selectedFile()?.name }}</p>
+    </div>
+  </div>
+
+  <div *ngIf="parsing()" class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 flex items-center gap-3">
+    <span class="inline-block h-4 w-4 rounded-full border-2 border-blue-500 border-t-transparent animate-spin"></span>
+    Parsing Production Report...
+  </div>
+
+  <div *ngIf="warning()" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+    {{ warning() }}
+  </div>
+
+  <div *ngIf="parsedReady()" class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+    <!-- Preview -->
+    <div class="lg:col-span-2 space-y-3">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-500">Uploaded Report</h2>
+      <div class="rounded-xl border border-gray-200 bg-white overflow-hidden min-h-[320px] flex items-center justify-center">
+        <iframe *ngIf="isPdf() && safePreviewUrl()" [src]="safePreviewUrl()" class="w-full h-[480px] border-0" title="Production report PDF"></iframe>
+        <img *ngIf="!isPdf() && previewUrl()" [src]="previewUrl()!" alt="Production report" class="max-w-full max-h-[480px] object-contain" />
+      </div>
+      <p class="text-[11px] text-gray-500">
+        Amber fields are missing or low-confidence. Correct them before confirming. Nesting diagram is ignored during extraction.
+      </p>
+    </div>
+
+    <!-- Editable details -->
+    <div class="lg:col-span-3 space-y-5">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-500">Production Report Details</h2>
+
+      <div class="rounded-xl border border-gray-200 bg-white p-4 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Job No</label>
+            <input type="text" [(ngModel)]="form.jobNo" name="jobNo"
+                   [class]="fieldClass('jobNo', form.jobNo)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Client</label>
+            <input type="text" [(ngModel)]="form.clientName" name="clientName"
+                   [class]="fieldClass('clientName', form.clientName)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Material</label>
+            <input type="text" [(ngModel)]="form.material.materialName" name="materialName"
+                   [class]="fieldClass('material.materialName', form.material.materialName)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Thickness (mm)</label>
+            <input type="number" step="0.01" [(ngModel)]="form.material.thickness" name="thickness"
+                   [class]="fieldClass('material.thickness', form.material.thickness)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Plate Name</label>
+            <input type="text" [(ngModel)]="form.plateName" name="plateName"
+                   [class]="fieldClass('plateName', form.plateName)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Num of Sheets</label>
+            <input type="number" min="0" step="1" [(ngModel)]="form.material.numOfSheet" name="numOfSheet"
+                   [class]="fieldClass('material.numOfSheet', form.material.numOfSheet)" />
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold text-gray-700 mb-2">Sheet Size</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-gray-500 mb-1">Length</label>
+              <input type="number" [(ngModel)]="form.material.sheetSize.length" name="sheetLength"
+                     [class]="fieldClass('material.sheetSize', form.material.sheetSize.length)" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-500 mb-1">Width</label>
+              <input type="number" [(ngModel)]="form.material.sheetSize.width" name="sheetWidth"
+                     [class]="fieldClass('material.sheetSize', form.material.sheetSize.width)" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold text-gray-700 mb-2">Cutting Size</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-gray-500 mb-1">Length</label>
+              <input type="number" [(ngModel)]="form.material.cuttingSize.length" name="cuttingLength"
+                     [class]="fieldClass('material.cuttingSize', form.material.cuttingSize.length)" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-500 mb-1">Width</label>
+              <input type="number" [(ngModel)]="form.material.cuttingSize.width" name="cuttingWidth"
+                     [class]="fieldClass('material.cuttingSize', form.material.cuttingSize.width)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Cut Length (m)</label>
+            <input type="number" step="0.001" [(ngModel)]="form.production.cutLength" name="cutLength"
+                   [class]="fieldClass('production.cutLength', form.production.cutLength)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Punch Count</label>
+            <input type="number" step="1" [(ngModel)]="form.production.punchNum" name="punchNum"
+                   [class]="fieldClass('production.punchNum', form.production.punchNum)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Cutting Time</label>
+            <input type="text" placeholder="00:00:00" [(ngModel)]="form.production.cuttingTime" name="cuttingTime"
+                   [class]="fieldClass('production.cuttingTime', form.production.cuttingTime)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Punch Time</label>
+            <input type="text" placeholder="00:00:00" [(ngModel)]="form.production.punchTime" name="punchTime"
+                   [class]="fieldClass('production.punchTime', form.production.punchTime)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Total Time</label>
+            <input type="text" placeholder="00:00:00" [(ngModel)]="form.production.totalTime" name="totalTime"
+                   [class]="fieldClass('production.totalTime', form.production.totalTime)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Utilization (%)</label>
+            <input type="number" step="0.01" [(ngModel)]="form.production.utilization" name="utilization"
+                   [class]="fieldClass('production.utilization', form.production.utilization)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
+        <div class="text-xs font-semibold uppercase tracking-wider text-gray-500">Pricing</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Sheet Price (Total)</label>
+            <input type="number" step="0.001" [(ngModel)]="form.pricing.sheetPrice.totalPrice" name="sheetPriceTotal"
+                   [class]="fieldClass('pricing.sheetPrice', form.pricing.sheetPrice.totalPrice)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Cutting Price (Total)</label>
+            <input type="number" step="0.001" [(ngModel)]="form.pricing.cuttingPrice.totalPrice" name="cuttingPriceTotal"
+                   [class]="fieldClass('pricing.cuttingPrice', form.pricing.cuttingPrice.totalPrice)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Working Price (Total)</label>
+            <input type="number" step="0.001" [(ngModel)]="form.pricing.workingPrice.totalPrice" name="workingPriceTotal"
+                   [class]="fieldClass('pricing.workingPrice', form.pricing.workingPrice.totalPrice)" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Punch Price (Total)</label>
+            <input type="number" step="0.001" [(ngModel)]="form.pricing.punchPrice.totalPrice" name="punchPriceTotal"
+                   [class]="fieldClass('pricing.punchPrice', form.pricing.punchPrice.totalPrice)" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-gray-600 mb-1">Total</label>
+            <input type="number" step="0.001" [(ngModel)]="form.pricing.total" name="pricingTotal"
+                   [class]="fieldClass('pricing.total', form.pricing.total)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-1">
+        <button type="button" class="erp-btn-secondary" (click)="cancel()" [disabled]="saving()">Cancel</button>
+        <button type="button" class="erp-btn-primary" (click)="confirmAndSave()" [disabled]="saving() || parsing()">
+          {{ saving() ? 'Saving...' : 'Confirm & Save' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

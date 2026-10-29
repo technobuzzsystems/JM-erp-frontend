@@ -1,0 +1,238 @@
+<div class="qc-page">
+  @if (loading()) {
+    <div class="flex items-center justify-center py-20 print:hidden">
+      <div class="animate-spin rounded-full h-8 w-8 border-2 border-emerald-600 border-t-transparent"></div>
+    </div>
+  } @else {
+    <div class="qc-container">
+      
+      <!-- 1. PAGE HEADER -->
+      <header class="qc-page-header print:hidden">
+        <div class="qc-header-left">
+          <button type="button" (click)="backToList()" class="qc-back-btn" aria-label="Back">
+            <lucide-angular [img]="ArrowLeftIcon" size="18"></lucide-angular>
+          </button>
+          <div class="qc-header-titles">
+            <span class="qc-eyebrow">Production QC</span>
+            <h1 class="qc-page-title">Cutting Quality Report</h1>
+            <span class="qc-page-subtitle">Job Card #{{ jobCard()?.job_number || '...' }}</span>
+          </div>
+        </div>
+        <div class="qc-header-right">
+          @if (canEditReport() && !showNewRoundForm()) {
+            <button type="button" (click)="startNewQcRound()" class="qc-btn qc-btn--primary print:hidden">
+              Create Remaining QC Report
+            </button>
+          }
+          <div class="qc-status-badge"
+               [class.qc-status-badge--done]="displayBadge() === 'COMPLETED'"
+               [class.qc-status-badge--blocked]="displayBadge() === 'BLOCKED'"
+               [class.qc-status-badge--pending]="displayBadge() === 'PENDING'">
+            {{ displayBadge() }}
+          </div>
+        </div>
+      </header>
+
+      <div class="qc-content-area">
+        @if (hasPriorQualityCheck()) {
+          <app-cutting-quality-check-report
+            [isEmbedded]="true"
+            [jobCardId]="jobCardId()">
+          </app-cutting-quality-check-report>
+        }
+
+        @if ((isPendingQc() || remainingQty() > 0) && !showNewRoundForm()) {
+          <section class="qc-deviation-box">
+            <p class="qc-field-label">QC Pending — remaining work</p>
+            <p class="qc-deviation-readout">
+              Original job {{ jobQty() }} pcs · Previously inspected {{ previousInspectedQty() ?? '—' }} ·
+              Remaining {{ remainingQty() }} pcs
+            </p>
+            @if (jobCard()?.qc_rework?.material_source) {
+              <p class="qc-helper-text">
+                Admin: {{ jobCard()?.qc_rework?.material_source === 'Scrap' ? 'use scrap material only' : 'use a fresh sheet only' }}
+              </p>
+            }
+            @if (waitingForRecut()) {
+              <p class="qc-helper-text">
+                Recut remaining {{ remainingQty() }} pcs, then add a new QC report for that quantity.
+              </p>
+            } @else {
+              <p class="qc-helper-text">
+                Add a new QC report for the remaining {{ remainingQty() }} pcs. Previous results stay in history.
+              </p>
+            }
+          </section>
+        }
+
+        @if (isPendingQc() && !canEnrollRemaining() && !showNewRoundForm()) {
+          <div class="qc-deviation-box">
+            <label class="qc-field-label">
+              QC Remark <span class="qc-required">*</span>
+            </label>
+            <div class="qc-helper-text">Add or update the remark for this pending QC. Admin can see it on the job card.</div>
+            <textarea [ngModel]="deviationReason()" (ngModelChange)="deviationReason.set($event)"
+                      class="qc-input qc-textarea"
+                      placeholder="Enter QC remark..."></textarea>
+          </div>
+        }
+
+        @if (jobCard()?.is_qc_blocked && !hasPriorQualityCheck()) {
+          <section class="qc-deviation-box">
+            <p class="qc-field-label">QC blocked</p>
+            <p class="qc-helper-text">
+              This job is blocked{{ jobCard()?.qc_block_reason ? ': ' + jobCard()?.qc_block_reason : '.' }}
+              Admin must activate it before a quality report can be entered.
+            </p>
+          </section>
+        }
+
+        @if (showInspectionForm()) {
+          <!-- 2. JOB SUMMARY -->
+          <section class="qc-summary-card">
+            <div class="qc-summary-col">
+              <span class="qc-label">Job Card</span>
+              <span class="qc-value">{{ jobCard()?.job_number }}</span>
+            </div>
+            <div class="qc-summary-col">
+              <span class="qc-label">Customer</span>
+              <span class="qc-value">{{ (jobCard()?.customer?.company_name || jobCard()?.customer?.name || 'N/A') | customerName }}</span>
+            </div>
+            <div class="qc-summary-col">
+              <span class="qc-label">Gas</span>
+              <span class="qc-value">{{ jobCard()?.gas_type || 'N/A' }}</span>
+            </div>
+          </section>
+
+          <!-- 3. INSPECTION DETAILS -->
+          <section class="qc-section">
+            <h2 class="qc-section-title">{{ canEnrollRemaining() ? 'New QC Report — All Pieces' : 'Inspection Details' }}</h2>
+            <div class="qc-grid-2">
+              <!-- Material -->
+              <div class="qc-field" [class.qc-field--mismatch]="materialMismatch()">
+                <label class="qc-field-label">
+                  Material <span class="qc-required">*</span>
+                </label>
+                <select [ngModel]="materialName()" (ngModelChange)="materialName.set($event)" class="qc-input">
+                  <option value="" disabled>Select material...</option>
+                  @for (material of materials(); track material.id) {
+                    <option [value]="material.material_name">{{ material.material_name }}</option>
+                  }
+                </select>
+                <div class="qc-helper-text">Job card: {{ jobCard()?.material_name || '—' }}</div>
+              </div>
+              
+              <!-- Thickness -->
+              <div class="qc-field" [class.qc-field--mismatch]="thicknessMismatch()">
+                <label class="qc-field-label">
+                  Thickness (mm) <span class="qc-required">*</span>
+                </label>
+                <div class="qc-input-group">
+                  <input type="number" step="0.01" min="0.01" [ngModel]="thicknessMm()"
+                         (ngModelChange)="thicknessMm.set($event === '' || $event === null ? null : +$event)"
+                         (wheel)="$event.preventDefault()"
+                         class="qc-input" placeholder="1.50">
+                  <span class="qc-input-suffix">mm</span>
+                </div>
+                <div class="qc-helper-text">Job card: {{ jobCard()?.thickness_mm }} mm</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. QUANTITY VERIFICATION -->
+          <section class="qc-section">
+            <h2 class="qc-section-title">{{ canEnrollRemaining() ? 'Remaining Quantity QC' : 'Quantity Verification' }}</h2>
+            @if (canEnrollRemaining() && remainingQty() > 0) {
+              <div class="qc-summary-card" style="margin-bottom: 1rem;">
+                <div class="qc-summary-col">
+                  <span class="qc-label">Previous good</span>
+                  <span class="qc-value">{{ previousInspectedQty() ?? 0 }} pcs</span>
+                </div>
+                <div class="qc-summary-col">
+                  <span class="qc-label">Remaining to QC</span>
+                  <span class="qc-value">{{ remainingQty() }} pcs</span>
+                </div>
+                <div class="qc-summary-col">
+                  <span class="qc-label">If remaining pass</span>
+                  <span class="qc-value">{{ jobQty() }} of {{ jobQty() }} combined</span>
+                </div>
+              </div>
+            }
+            <div class="qc-qty-row" [class.qc-qty-row--mismatch]="qtyMismatch()">
+              <div class="qc-qty-col">
+                <span class="qc-qty-label">{{ canEnrollRemaining() ? 'Remaining Quantity' : 'Job Quantity' }}</span>
+                <span class="qc-qty-value">{{ expectedQty() }}</span>
+                <span class="qc-helper-text">{{ canEnrollRemaining() ? 'This QC round only' : 'From job card' }}</span>
+              </div>
+              <div class="qc-qty-arrow">→</div>
+              <div class="qc-qty-col">
+                <label class="qc-qty-label qc-qty-label--active">
+                  Actual Quantity <span class="qc-required">*</span>
+                </label>
+                <input type="number" min="0" [ngModel]="actualQty()"
+                       (ngModelChange)="actualQty.set($event === '' || $event === null ? null : +$event)"
+                       (wheel)="$event.preventDefault()"
+                       class="qc-qty-input-compact" placeholder="0">
+                <span class="qc-helper-text">
+                  @if (canEnrollRemaining() && remainingQty() > 0) {
+                    Enter {{ remainingQty() }} to pass remaining. Pass combines with previous good into {{ jobQty() }} of {{ jobQty() }} for the client.
+                  } @else {
+                    As inspected
+                  }
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <div class="qc-deviation-box">
+            <label class="qc-field-label">
+              Remark {{ hasMismatch() ? '*' : '' }}
+            </label>
+            @if (hasMismatch()) {
+              <div class="qc-helper-text qc-error-text">
+                Differs from job quantity {{ expectedQty() }}{{ remainingQty() > 0 ? ' (or remaining ' + remainingQty() + ')' : '' }}: {{ mismatchSummary() }}. Job will be blocked until Admin activates it.
+              </div>
+            } @else {
+              <div class="qc-helper-text">Optional note for this QC round. Admin can see it on the job card.</div>
+            }
+            <textarea [ngModel]="deviationReason()" (ngModelChange)="deviationReason.set($event)"
+                      class="qc-input qc-textarea"
+                      [placeholder]="canEnrollRemaining() ? 'Required if remaining is rejected...' : 'Explain difference or add a rework remark...'"></textarea>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- 7. ACTION BAR -->
+    <div class="qc-action-bar print:hidden">
+      <div class="qc-action-inner">
+        <button type="button" (click)="backToList()" class="qc-btn qc-btn--secondary">Back to List</button>
+        <div class="qc-action-right">
+          @if (canEditReport() && !showNewRoundForm()) {
+            <button type="button" (click)="startNewQcRound()" class="qc-btn qc-btn--primary">
+              Create Remaining QC Report
+            </button>
+          } @else if (canEditReport() && showNewRoundForm()) {
+            <button type="button" (click)="rejectRemaining()" [disabled]="saving()" class="qc-btn qc-btn--secondary">
+              {{ saving() ? 'Saving...' : 'Reject Remaining' }}
+            </button>
+            <button type="button" (click)="passRemaining()" [disabled]="saving()" class="qc-btn qc-btn--primary">
+              {{ saving() ? 'Saving...' : 'Pass Remaining — Combine Report' }}
+            </button>
+          } @else if (!hasPriorQualityCheck()) {
+            <button type="button" (click)="submitQualityCheck()" [disabled]="saving()" class="qc-btn qc-btn--primary">
+              {{ saving() ? 'Saving...' : (canEnrollRemaining() ? 'Save New QC Report' : 'Complete Quality Check') }}
+            </button>
+          } @else {
+            <button type="button" (click)="printReport()" class="qc-btn qc-btn--secondary">Print Report</button>
+            @if (readyForInspection()) {
+              <button type="button" (click)="openCuttingInspection()" class="qc-btn qc-btn--primary">
+                Cutting Inspection Report
+              </button>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,230 @@
+<!-- Action Bar (Hidden when printing) -->
+<div class="print:hidden flex items-center justify-between p-4 bg-white border-b border-gray-200">
+  <button (click)="goBack()" class="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors">
+    <lucide-angular [img]="ArrowLeftIcon" size="18"></lucide-angular>
+    Back
+  </button>
+  <button (click)="printReport()" class="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-500 transition-colors shadow-sm">
+    <lucide-angular [img]="PrinterIcon" size="18"></lucide-angular>
+    Print PDF
+  </button>
+</div>
+
+@if (loading()) {
+  <div class="flex items-center justify-center py-12 print:hidden">
+    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div>
+  </div>
+} @else {
+  <!-- Printable Report Container -->
+  <div class="max-w-[1000px] mx-auto p-8 bg-white print:p-0 print:max-w-none text-black font-sans text-xs">
+    
+    <table class="w-full border-collapse border-2 border-black table-fixed">
+      <!-- HEADER ROW -->
+      <tr>
+        <td colspan="8" class="border border-black p-0 text-center relative h-16">
+          <h1 class="text-3xl font-black tracking-widest absolute inset-0 flex items-center justify-center" style="font-family: 'Times New Roman', Times, serif;">HINDUSTAN LASER</h1>
+        </td>
+        <td colspan="5" class="border border-black p-0 relative h-16">
+          <table class="w-full h-full border-collapse">
+            <tr>
+              <td class="border-b border-r border-black w-1/2 p-1 font-bold text-[10px]">PO No. :</td>
+              <td class="border-b border-black w-1/2 p-1 font-bold text-[10px]">PAGE NO. : <span class="float-right mr-2">01</span></td>
+            </tr>
+            <tr>
+              <td colspan="2" class="p-1 font-bold text-[10px] text-center border-b border-black h-8 relative">
+                Report No. 
+                <span class="absolute right-2 bottom-1 border-b border-black w-16"></span>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
+      <!-- Sub header Row 1 -->
+      <tr>
+        <td colspan="2" class="border border-black p-1 font-bold text-[10px]">Batch No. :</td>
+        <td colspan="2" class="border border-black p-1 text-[10px] text-center">-</td>
+        <td colspan="2" class="border border-black p-1 font-bold text-[10px]">Part No. :</td>
+        <td colspan="2" class="border border-black p-1 text-[10px] text-center">-</td>
+        <td colspan="5" rowspan="4" class="border border-black p-0 text-center align-middle relative">
+          <div class="bg-black text-white font-bold text-sm mx-auto flex items-center justify-center text-center p-2 rounded-md" style="width: 80%; height: 80%;">
+            BENDING INSPECTION<br>REPORT
+          </div>
+        </td>
+      </tr>
+      <!-- Sub header Row 2 -->
+      <tr>
+        <td colspan="2" class="border border-black p-1 font-bold text-[10px]">Drg. No. :</td>
+        <td colspan="6" class="border border-black p-1 text-[10px]">{{ inspection()?.jobCard?.drawing?.drawing_number || '-' }}</td>
+      </tr>
+      <!-- Sub header Row 3 -->
+      <tr>
+        <td colspan="2" class="border border-black p-1 font-bold text-[10px]">Description :</td>
+        <td colspan="6" class="border border-black p-1 text-[10px]">{{ inspection()?.jobCard?.drawing?.part_number || '-' }}</td>
+      </tr>
+      <!-- Sub header Row 4 -->
+      <tr>
+        <td colspan="2" class="border border-black p-1 font-bold text-[10px]">Lot Size :</td>
+        <td colspan="2" class="border border-black p-1 text-[10px] text-center">-</td>
+        <td colspan="2" class="border border-black p-1 font-bold text-[10px]">Reject Qty. :</td>
+        <td colspan="2" class="border border-black p-1 text-[10px] text-center">{{ inspection()?.rejected_qty || '-' }}</td>
+      </tr>
+      <!-- Sub header Row 5 -->
+      <tr>
+        <td colspan="2" class="border border-black p-1 font-bold text-[10px]">Accepted Qty. :</td>
+        <td colspan="2" class="border border-black p-1 text-[10px] text-center">{{ inspection()?.accepted_qty || '-' }}</td>
+        <td colspan="4" class="border border-black p-1 text-[10px] text-center">-</td>
+        <td colspan="5" class="border border-black p-0 relative h-6">
+           <table class="w-full h-full border-collapse">
+             <tr>
+               <td class="border-r border-black p-1 font-bold text-[10px] w-20">Date :</td>
+               <td class="p-1 font-bold text-[10px] text-center">{{ (inspection()?.inspected_at | date:'dd-MMM-yyyy') || '-' }}</td>
+             </tr>
+           </table>
+        </td>
+      </tr>
+      <!-- Sub header Row 6 -->
+      <tr>
+        <td colspan="8" class="border border-black p-1 h-5"></td>
+        <td colspan="5" class="border border-black p-0 relative h-5">
+           <table class="w-full h-full border-collapse">
+             <tr>
+               <td class="border-r border-black p-1 font-bold text-[10px] w-20 text-center">Rev. no.</td>
+               <td class="p-1 font-bold text-[10px] text-center">0</td>
+             </tr>
+           </table>
+        </td>
+      </tr>
+
+      <!-- Measured Dimension Header -->
+      <tr>
+        <td colspan="5" class="border border-black p-1 h-5"></td>
+        <td colspan="8" class="border border-black p-1 font-bold text-[10px] text-center">Measured Dimension for Job st.No.</td>
+      </tr>
+      
+      <!-- Table Headers -->
+      <tr class="text-center font-bold text-[10px]">
+        <td rowspan="2" class="border border-black p-1 w-10">Sr. No.</td>
+        <td rowspan="2" colspan="2" class="border border-black p-1 w-24">Dimension</td>
+        <td class="border border-black p-1 w-24">Tolerance</td>
+        <td class="border border-black p-1 w-24">Job Sr. No. &rarr;</td>
+        <td rowspan="2" class="border border-black p-1 w-8">1</td>
+        <td rowspan="2" class="border border-black p-1 w-8">2</td>
+        <td rowspan="2" class="border border-black p-1 w-8">3</td>
+        <td rowspan="2" class="border border-black p-1 w-8">4</td>
+        <td rowspan="2" class="border border-black p-1 w-8">5</td>
+        <td rowspan="2" class="border border-black p-1 w-8">6</td>
+        <td rowspan="2" class="border border-black p-1 w-8">7</td>
+        <td rowspan="2" class="border border-black p-1 w-8">8</td>
+      </tr>
+      <tr class="text-center font-bold text-[8px] leading-tight">
+        <td class="border border-black p-0.5">Upper Limit/Lower Limit</td>
+        <td class="border border-black p-0.5">Instru/gauge &darr;</td>
+      </tr>
+
+      <!-- Data Rows -->
+      @for (row of inspection()?.dimensional_inspection; track $index; let i = $index) {
+        <tr class="text-center text-[10px] font-bold">
+          <td class="border border-black p-1">{{ i + 1 }}</td>
+          <td colspan="2" class="border border-black p-1">{{ row.dimension }}</td>
+          <td class="border border-black p-1">&plusmn; {{ row.tolerance || '0.2' }}</td>
+          <td class="border border-black p-1 text-[9px] leading-tight">
+            V<br>
+            <span class="border-t border-black w-full block mt-1 pt-1">{{ row.instrument || 'HL/V.01' }}</span>
+          </td>
+          <td class="border border-black p-1 font-normal">{{ row.samples[0] || '' }}</td>
+          <td class="border border-black p-1 font-normal">{{ row.samples[1] || '' }}</td>
+          <td class="border border-black p-1 font-normal">{{ row.samples[2] || '' }}</td>
+          <td class="border border-black p-1 font-normal">{{ row.samples[3] || '' }}</td>
+          <td class="border border-black p-1 font-normal">{{ row.samples[4] || '' }}</td>
+          <td class="border border-black p-1 font-normal">{{ row.samples[5] || '' }}</td>
+          <td class="border border-black p-1 font-normal">{{ row.samples[6] || '' }}</td>
+          <td class="border border-black p-1 font-normal">{{ row.samples[7] || '' }}</td>
+        </tr>
+      }
+
+      <!-- Visual Inspection Row 1 -->
+      <tr>
+        <td colspan="2" rowspan="2" class="border border-black p-1 font-bold text-[9px] text-center">Visual Inspection</td>
+        <td colspan="1" class="border border-black p-1 font-bold text-[8px] leading-tight text-center w-16">Free from dent/scratch</td>
+        <td colspan="1" class="border border-black p-1 font-bold text-[8px] leading-tight text-center w-16">Free from F.O.D.</td>
+        <td colspan="1" class="border border-black p-1 font-bold text-[8px] leading-tight text-center w-12">Free From Rust</td>
+        <td colspan="1" class="border border-black p-1 font-bold text-[8px] leading-tight text-center w-12">Free From Burr</td>
+        <td colspan="1" class="border border-black p-1 font-bold text-[8px] leading-tight text-center w-16">Marking Instruction Verified</td>
+        <td colspan="1" class="border border-black p-1 font-bold text-[8px] leading-tight text-center w-16">Free from Unclean/ Underfill</td>
+        <td colspan="1" class="border border-black p-1 font-bold text-[8px] leading-tight text-center w-16">Protection Provided</td>
+        <td colspan="4" rowspan="3" class="border border-black p-1 text-[7px] leading-[10px] align-top text-justify">
+          <b>V :</b> Vernier Caliper , <b>O :</b> OD Mic <b>HG :</b> Height Gauge , <b>DV :</b> Depth Vernier Caliper, <b>P:</b> PD Gauge, <b>IC :</b> Inside Caliper, <b>TPG :</b> Thread Plug Gauge, <b>D:</b> Depth Mic <b>BG :</b> Bore Gauge , <b>OC :</b> Outside Caliper , <b>DFT:</b> DFT Meter, <b>I :</b> ID Mic, <b>SFC :</b> Surface Finish Comparator, <b>TRG :</b> Thread Ring Gauge, <b>Dp :</b> Degree Protector <b>F.O.D:</b>Foreign Object Damage.<br>
+          <b>Note: All dimension are in inches unless otherwise specified.</b>
+        </td>
+      </tr>
+
+      <!-- Visual Checkboxes Row -->
+      <tr class="text-[7px] font-bold text-center">
+        <!-- dent/scratch -->
+        <td colspan="1" class="border border-black p-0.5">
+          <div class="flex items-center justify-center gap-1">
+            <div class="flex flex-col items-center">YES<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.dentScratch === 'YES'">&#10003;</span></div></div>
+            <div class="flex flex-col items-center">NO<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.dentScratch === 'NO'">&#10003;</span></div></div>
+          </div>
+        </td>
+        <!-- fod -->
+        <td colspan="1" class="border border-black p-0.5">
+          <div class="flex items-center justify-center gap-1">
+            <div class="flex flex-col items-center">YES<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.fod === 'YES'">&#10003;</span></div></div>
+            <div class="flex flex-col items-center">NO<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.fod === 'NO'">&#10003;</span></div></div>
+          </div>
+        </td>
+        <!-- rust -->
+        <td colspan="1" class="border border-black p-0.5">
+          <div class="flex items-center justify-center gap-1">
+            <div class="flex flex-col items-center">YES<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.rust === 'YES'">&#10003;</span></div></div>
+            <div class="flex flex-col items-center">NO<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.rust === 'NO'">&#10003;</span></div></div>
+          </div>
+        </td>
+        <!-- burr -->
+        <td colspan="1" class="border border-black p-0.5">
+          <div class="flex items-center justify-center gap-1">
+            <div class="flex flex-col items-center">YES<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.burr === 'YES'">&#10003;</span></div></div>
+            <div class="flex flex-col items-center">NO<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.burr === 'NO'">&#10003;</span></div></div>
+          </div>
+        </td>
+        <!-- markingVerified -->
+        <td colspan="1" class="border border-black p-0.5">
+          <div class="flex items-center justify-center gap-1">
+            <div class="flex flex-col items-center">YES<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.markingVerified === 'YES'">&#10003;</span></div></div>
+            <div class="flex flex-col items-center">NO<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.markingVerified === 'NO'">&#10003;</span></div></div>
+          </div>
+        </td>
+        <!-- uncleanUnderfill -->
+        <td colspan="1" class="border border-black p-0.5">
+          <div class="flex items-center justify-center gap-1">
+            <div class="flex flex-col items-center">YES<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.uncleanUnderfill === 'YES'">&#10003;</span></div></div>
+            <div class="flex flex-col items-center">NO<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.uncleanUnderfill === 'NO'">&#10003;</span></div></div>
+          </div>
+        </td>
+        <!-- protectionProvided -->
+        <td colspan="1" class="border border-black p-0.5">
+          <div class="flex items-center justify-center gap-1">
+            <div class="flex flex-col items-center">YES<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.protectionProvided === 'YES'">&#10003;</span></div></div>
+            <div class="flex flex-col items-center">NO<div class="w-3 h-3 border border-black flex items-center justify-center mt-0.5"><span *ngIf="inspection()?.visual_inspection?.protectionProvided === 'NO'">&#10003;</span></div></div>
+          </div>
+        </td>
+      </tr>
+
+      <!-- Signatures Row -->
+      <tr>
+        <td colspan="5" class="border border-black p-2 h-20 align-top">
+          <div class="font-bold text-[10px] mb-6">Inspected By:</div>
+          <div class="font-bold text-[10px] mb-1">Name & Sign: <span class="font-normal">{{ inspection()?.inspector?.full_name || '' }}</span></div>
+          <div class="font-bold text-[10px]">Date: <span class="font-normal">{{ inspection()?.inspected_at | date:'dd-MMM-yyyy' }}</span></div>
+        </td>
+        <td colspan="4" class="border border-black p-2 h-20 align-top">
+          <div class="font-bold text-[10px] mb-6">Customer Inspector:</div>
+          <div class="font-bold text-[10px] mb-1">Name & Sign:</div>
+          <div class="font-bold text-[10px]">Date:</div>
+        </td>
+      </tr>
+    </table>
+  </div>
+}

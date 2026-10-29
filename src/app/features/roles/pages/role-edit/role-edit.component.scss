@@ -1,0 +1,9 @@
+.role-edit {
+  .skeleton-row {
+    @apply h-10 rounded-xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse;
+  }
+
+  .field-error {
+    @apply mt-1.5 text-xs text-rose-500 dark:text-rose-400;
+  }
+}

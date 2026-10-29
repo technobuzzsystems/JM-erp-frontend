@@ -1,0 +1,90 @@
+<div class="role-view space-y-6">
+  <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+    <div class="space-y-2">
+      <app-page-back-nav label="Back to Role Management" route="/roles" />
+      <app-breadcrumb [items]="breadcrumbs" />
+      <div>
+        <h2 class="text-xl font-bold text-slate-900 dark:text-gray-900">Role Details</h2>
+        <p class="text-xs text-gray-500 dark:text-gray-500">Read-only view of role information.</p>
+      </div>
+    </div>
+
+    @if (role(); as currentRole) {
+      <div class="header-actions">
+        @if (canManagePermissions()) {
+          <a [routerLink]="['/roles', currentRole.id, 'permissions']" class="erp-btn-secondary">
+            Manage Permissions
+          </a>
+        }
+        <a [routerLink]="['/roles/edit', currentRole.id]" class="erp-btn-primary">
+          Edit Role
+        </a>
+      </div>
+    }
+  </div>
+
+  <div class="p-4 md:p-6 rounded-2xl bg-white border border-gray-200 shadow-sm rounded-2xl shadow-sm max-w-3xl">
+    @if (loading()) {
+      <div class="space-y-4" aria-label="Loading role details">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <div class="skeleton-row"></div>
+        }
+      </div>
+    } @else if (role(); as currentRole) {
+      <dl class="detail-grid">
+        <div class="detail-item">
+          <dt>Role Code</dt>
+          <dd><span class="role-code">{{ currentRole.role_code }}</span></dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>Role Name</dt>
+          <dd class="detail-value">{{ currentRole.name }}</dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>Description</dt>
+          <dd class="detail-value">{{ currentRole.description || '—' }}</dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>Status</dt>
+          <dd>
+            <span class="status-badge" [ngClass]="roleStatusClass(currentRole.status)">
+              {{ currentRole.status }}
+            </span>
+          </dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>System Role</dt>
+          <dd class="detail-value">{{ currentRole.is_system_role ? 'Yes' : 'No' }}</dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>Created At</dt>
+          <dd class="detail-muted">{{ currentRole.created_at | date: 'medium' }}</dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>Updated At</dt>
+          <dd class="detail-muted">{{ currentRole.updated_at | date: 'medium' }}</dd>
+        </div>
+
+        @if (currentRole.creator) {
+          <div class="detail-item">
+            <dt>Created By</dt>
+            <dd class="detail-value">{{ currentRole.creator.username }} ({{ currentRole.creator.email }})</dd>
+          </div>
+        }
+
+        @if (currentRole.updater) {
+          <div class="detail-item">
+            <dt>Updated By</dt>
+            <dd class="detail-value">{{ currentRole.updater.username }} ({{ currentRole.updater.email }})</dd>
+          </div>
+        }
+      </dl>
+    }
+  </div>
+</div>

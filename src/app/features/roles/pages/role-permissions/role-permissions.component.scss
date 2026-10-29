@@ -1,0 +1,115 @@
+.role-permissions {
+  /* Premium ERP Button Styles */
+  .erp-btn-primary {
+    @apply relative overflow-hidden transition-all duration-300;
+    
+    &::after {
+      content: '';
+      @apply absolute inset-0 bg-white/20 opacity-0 transition-opacity duration-300;
+    }
+
+    &:hover:not(:disabled)::after {
+      @apply opacity-100;
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+  }
+
+  .erp-btn-secondary {
+    @apply transition-all duration-200 shadow-sm;
+    
+    &:hover:not(:disabled) {
+      @apply shadow-md transform -translate-y-[1px];
+    }
+    
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+  }
+
+  .erp-btn-outline {
+    @apply transition-all duration-200;
+    
+    &:hover:not(:disabled) {
+      @apply transform -translate-y-[1px] bg-gray-50 border-gray-300;
+    }
+    
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+  }
+
+  /* Summary Cards */
+  .summary-card {
+    @apply flex items-center gap-4 bg-white p-5 rounded-2xl border border-gray-100 shadow-sm transition-all duration-300;
+    
+    &:hover {
+      @apply shadow-md transform -translate-y-1 border-gray-200;
+    }
+
+    .summary-icon-wrap {
+      @apply w-12 h-12 rounded-xl flex items-center justify-center border shrink-0;
+    }
+
+    .summary-info {
+      @apply flex flex-col min-w-0;
+      
+      .summary-value {
+        @apply text-2xl font-black text-gray-900 leading-tight truncate;
+      }
+
+      .summary-label {
+        @apply text-xs font-bold text-gray-500 uppercase tracking-widest truncate;
+      }
+    }
+  }
+
+  /* Grid Expand/Collapse Animations */
+  .grid-container {
+    @apply overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-in-out;
+    display: grid;
+    
+    &.grid-expanded {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    &.grid-collapsed {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+
+    > div {
+      min-height: 0;
+    }
+  }
+
+  /* Module Card Hover Focus */
+  .premium-module-card {
+    &.ring-emerald-500 {
+      @apply shadow-md z-10 relative;
+    }
+  }
+
+  /* Custom Checkbox Animations inside Permission Cards */
+  .permission-card {
+    /* The label handles border & background changes via conditional classes in HTML */
+    &::before {
+      content: '';
+      @apply absolute inset-0 rounded-xl ring-2 ring-emerald-500/0 transition-all duration-300 pointer-events-none;
+    }
+
+    &:hover::before {
+      @apply ring-emerald-500/10;
+    }
+  }
+
+  /* Inputs Custom Focus */
+  input[type="text"], select {
+    &:focus {
+      outline: none;
+    }
+  }
+}

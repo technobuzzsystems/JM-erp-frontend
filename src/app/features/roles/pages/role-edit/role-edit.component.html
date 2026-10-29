@@ -1,0 +1,102 @@
+<div class="role-edit space-y-6">
+  <div class="space-y-2">
+    <app-page-back-nav label="Back to Role Management" route="/roles" />
+    <app-breadcrumb [items]="breadcrumbs" />
+    <div>
+      <h2 class="text-xl font-bold text-slate-900 dark:text-gray-900">Edit Role</h2>
+      <p class="text-xs text-gray-500 dark:text-gray-500">Update role name, description, and status.</p>
+    </div>
+  </div>
+
+  <div class="p-4 md:p-6 rounded-2xl bg-white border border-gray-200 shadow-sm rounded-2xl shadow-sm max-w-2xl">
+    @if (loading()) {
+      <div class="space-y-4" aria-label="Loading role">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="skeleton-row"></div>
+        }
+      </div>
+    } @else {
+      @if (isSystemRole()) {
+        <div class="mb-5 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-sm">
+          This is a system role. Some restrictions may apply when saving changes.
+        </div>
+      }
+
+      @if (backendError()) {
+        <div class="mb-5 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 dark:text-rose-400 text-sm">
+          {{ backendError() }}
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5">
+        <div>
+          <label class="erp-label" for="edit-role-name">
+            Role Name <span class="text-rose-500">*</span>
+          </label>
+          <input
+            id="edit-role-name"
+            type="text"
+            class="erp-input"
+            formControlName="name"
+            placeholder="e.g. Purchase Manager"
+            [class.border-rose-500]="isInvalid('name')"
+          />
+          @if (isInvalid('name')) {
+            <p class="field-error">
+              @if (form.controls.name.hasError('required')) {
+                Role name is required.
+              } @else if (form.controls.name.hasError('maxlength')) {
+                Role name must not exceed 100 characters.
+              }
+            </p>
+          }
+        </div>
+
+        <div>
+          <label class="erp-label" for="edit-role-description">Description</label>
+          <textarea
+            id="edit-role-description"
+            class="erp-textarea"
+            formControlName="description"
+            placeholder="Brief description of this role's responsibilities..."
+            rows="4"
+            [class.border-rose-500]="isInvalid('description')"
+          ></textarea>
+          @if (isInvalid('description')) {
+            <p class="field-error">Description must not exceed 500 characters.</p>
+          }
+        </div>
+
+        <div>
+          <label class="erp-label" for="edit-role-status">
+            Status <span class="text-rose-500">*</span>
+          </label>
+          <select id="edit-role-status" class="erp-select" formControlName="status">
+            @for (status of roleStatuses; track status) {
+              <option [value]="status">{{ status }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button type="submit" class="erp-btn-primary" [disabled]="submitting()">
+            @if (submitting()) {
+              <mat-spinner diameter="18" />
+              Saving...
+            } @else {
+              Save Changes
+            }
+          </button>
+          @if (canManagePermissions()) {
+            <button type="button" class="erp-btn-secondary" [disabled]="submitting()" (click)="managePermissions()">
+              Manage Permissions
+            </button>
+          }
+          <button type="button" class="erp-btn-secondary" [disabled]="submitting()" (click)="onCancel()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</div>

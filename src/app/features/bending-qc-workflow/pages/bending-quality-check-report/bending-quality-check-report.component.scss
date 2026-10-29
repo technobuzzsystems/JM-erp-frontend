@@ -1,0 +1,12 @@
+@use '../bending-quality-check/bending-quality-check.component.scss' as *;
+
+:host {
+  display: block;
+  background: #f8fafc;
+  min-height: 100%;
+}
+
+.bqc-report-wrap {
+  padding-top: 1.5rem;
+  padding-bottom: 2rem;
+}

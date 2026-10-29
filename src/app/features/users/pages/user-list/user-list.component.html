@@ -1,0 +1,121 @@
+<div class="space-y-6">
+  <!-- Top Bar: Filters + Add User -->
+  <header class="flex flex-col xl:flex-row xl:items-end justify-between gap-4 bg-white p-4 rounded-[18px] border border-gray-200 shadow-sm" [formGroup]="filters">
+    
+    <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+      <div class="md:col-span-5 lg:col-span-6 space-y-2">
+        <label class="font-label-sm text-label-sm uppercase tracking-widest text-outline">Search Users</label>
+        <div class="relative group">
+          <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">search</span>
+          <input formControlName="search" class="w-full pl-12 pr-4 py-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none transition-all font-body-sm text-body-sm" placeholder="Search name, username, email, code..." type="text">
+        </div>
+      </div>
+      <div class="md:col-span-3 space-y-2">
+        <label class="font-label-sm text-label-sm uppercase tracking-widest text-outline">Status</label>
+        <select formControlName="status" class="w-full px-4 py-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none appearance-none font-body-sm text-body-sm">
+          <option value="">All Status</option>
+          @for (status of userStatuses; track status) {
+            <option [value]="status">{{ status }}</option>
+          }
+        </select>
+      </div>
+      <div class="md:col-span-4 lg:col-span-3 space-y-2">
+        <label class="font-label-sm text-label-sm uppercase tracking-widest text-outline">Assigned Role</label>
+        <select formControlName="role_id" class="w-full px-4 py-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none appearance-none font-body-sm text-body-sm">
+          <option value="">All Roles</option>
+          @for (role of activeRoles(); track role.id) {
+            <option [value]="role.id">{{ role.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="flex-shrink-0">
+      <button *hasPermission="'users.create'" routerLink="/users/add" class="flex items-center justify-center gap-2 px-5 py-2.5 h-[46px] w-full xl:w-auto bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-95 group">
+        <span class="material-symbols-outlined text-[20px]">add</span>
+        <span class="font-label-md text-label-md font-bold">Add User</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Data Grid -->
+  <section class="bg-surface-white border border-outline-variant rounded-2xl shadow-sm overflow-hidden">
+    @if (loading()) {
+      <div class="p-6 space-y-3">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <div class="h-12 rounded-xl bg-slate-200/60 animate-pulse"></div>
+        }
+      </div>
+    } @else if (!users().length) {
+      <div class="flex flex-col items-center justify-center py-16 px-6 gap-3 text-center">
+        <div class="text-5xl">👤</div>
+        <h3 class="text-lg font-bold text-slate-900">No users found</h3>
+        <p class="text-sm text-slate-500 max-w-md">Try adjusting your filters or create a new user to get started.</p>
+        <button *hasPermission="'users.create'" routerLink="/users/add" class="flex items-center gap-2 px-5 py-3 mt-4 bg-primary text-white rounded-xl shadow-lg transition-all">Create User</button>
+      </div>
+    } @else {
+      <div class="overflow-x-auto scrollbar-hide">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-surface-container-low/50">
+            <tr>
+              <th class="py-4 font-label-sm text-label-sm uppercase tracking-widest text-outline px-4 w-12 text-center">#</th>
+              <th class="py-4 font-label-sm text-label-sm uppercase tracking-widest text-outline px-4">Full Name</th>
+              <th class="py-4 font-label-sm text-label-sm uppercase tracking-widest text-outline px-4">Username</th>
+              <th class="py-4 font-label-sm text-label-sm uppercase tracking-widest text-outline px-4">Email</th>
+              <th class="py-4 font-label-sm text-label-sm uppercase tracking-widest text-outline px-4">Assigned Role</th>
+              <th class="py-4 font-label-sm text-label-sm uppercase tracking-widest text-outline text-center px-4">Status</th>
+              <th class="py-4 font-label-sm text-label-sm uppercase tracking-widest text-outline px-4">Created</th>
+              <th class="py-4 font-label-sm text-label-sm uppercase tracking-widest text-outline text-right px-4">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant/30 text-body-sm">
+            @for (user of users(); track user.id; let i = $index) {
+              <tr class="hover:bg-slate-50 transition-colors">
+                <td class="py-5 font-body-sm text-body-sm text-on-surface-variant px-4 text-center">{{ (pageIndex() * pageSize()) + i + 1 }}</td>
+                <td class="py-5 px-4">
+                  <div class="font-label-md text-label-md text-text-main">{{ user.full_name }}</div>
+                  <div class="text-[10px] font-bold text-outline mt-0.5">{{ user.user_code }}</div>
+                </td>
+                <td class="py-5 font-body-sm text-body-sm text-on-surface-variant px-4">{{ user.username }}</td>
+                <td class="py-5 font-body-sm text-body-sm text-on-surface-variant max-w-[150px] truncate px-4">{{ user.email }}</td>
+                <td class="py-5 px-4">
+                  <span class="px-3 py-1 bg-primary/10 text-primary text-[11px] font-bold rounded-full border border-primary/20">{{ displayUserRole(user) }}</span>
+                </td>
+                <td class="py-5 text-center px-4">
+                  <span class="px-2 py-1 text-[10px] font-black uppercase rounded-md tracking-tighter"
+                        [ngClass]="user.status === 'Active' ? 'bg-status-success text-primary' : 'bg-status-error text-error'">
+                    {{ user.status }}
+                  </span>
+                </td>
+                <td class="py-5 font-body-sm text-body-sm text-on-surface-variant px-4">{{ user.created_at | date: 'mediumDate' }}</td>
+                <td class="py-5 px-4">
+                  <div class="flex items-center justify-end gap-1">
+                    @if (canEditUser()) {
+                      <button (click)="editUser(user)" class="p-1.5 hover:bg-surface-container rounded-md text-outline hover:text-primary transition-all" title="Edit"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+                    }
+                    @if (canToggleUserRecord(user)) {
+                      <button (click)="toggleStatus(user)" class="p-1.5 hover:bg-error-container rounded-md text-outline hover:text-error transition-all" title="Toggle Status"><span class="material-symbols-outlined text-[18px]">power_settings_new</span></button>
+                    }
+                    @if (canDeleteUserRecord(user)) {
+                      <button (click)="deleteUser(user)" class="p-1.5 hover:bg-error/10 rounded-md text-outline hover:text-error transition-all" title="Delete"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <!-- Pagination Footer -->
+      <mat-paginator
+        class="bg-surface-container-low/30 border-t border-outline-variant/30"
+        [length]="total()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="pageSizeOptions"
+        (page)="onPageChange($event)"
+        showFirstLastButtons
+      />
+    }
+  </section>
+</div>

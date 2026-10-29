@@ -1,0 +1,89 @@
+<div class="space-y-6 max-w-7xl mx-auto pb-12 animate-in fade-in duration-300 px-4 sm:px-6 lg:px-8 mt-6">
+  
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">QC Blocked Jobs</h1>
+      <p class="text-sm text-slate-500 mt-1">Jobs that require admin review due to QC rejection or discrepancy.</p>
+    </div>
+  </div>
+
+  <div class="bg-white border border-rose-200/80 rounded-2xl p-6 shadow-sm space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Blocked Jobs Action Queue</h2>
+          <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">
+            {{ blockedJobs().length }}
+          </span>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5">
+          Material / thickness / quantity mismatch at QC. Activate to allow the job to proceed.
+        </p>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left">
+        <thead>
+          <tr class="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400">
+            <th class="pb-2 pr-3 font-semibold">Job</th>
+            <th class="pb-2 pr-3 font-semibold">Customer</th>
+            <th class="pb-2 pr-3 font-semibold">Stage</th>
+            <th class="pb-2 pr-3 font-semibold">Reason</th>
+            <th class="pb-2 pr-3 font-semibold">Blocked</th>
+            <th class="pb-2 font-semibold text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (job of blockedJobs(); track job.id) {
+            <tr class="border-b border-slate-50 last:border-0">
+              <td class="py-3 pr-3">
+                <a [routerLink]="['/job-cards', job.id]"
+                   class="text-xs font-bold text-emerald-700 hover:underline cursor-pointer no-underline">
+                  {{ job.job_id }}
+                </a>
+                <div class="text-[10px] text-slate-400 mt-0.5">{{ job.material }}</div>
+              </td>
+              <td class="py-3 pr-3 text-xs text-slate-700 font-medium">{{ job.client }}</td>
+              <td class="py-3 pr-3">
+                <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-bold border border-rose-100">
+                  {{ job.stage }}
+                </span>
+              </td>
+              <td class="py-3 pr-3 text-xs text-slate-600 max-w-[220px]">
+                <span class="line-clamp-2" [title]="job.reason">{{ job.reason }}</span>
+              </td>
+              <td class="py-3 pr-3 text-[11px] text-slate-500">
+                {{ job.blocked_at | date:'dd MMM yyyy, h:mm a' }}
+                <div class="text-[10px] text-slate-400">{{ job.blocked_by }}</div>
+              </td>
+              <td class="py-3 text-right">
+                <button type="button"
+                        (click)="activateBlockedJob(job)"
+                        [disabled]="unblockingJobId() === job.id"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-[11px] font-semibold cursor-pointer transition-colors shadow-sm">
+                  <span class="material-symbols-outlined text-[14px]">lock_open</span>
+                  {{ unblockingJobId() === job.id ? 'Activating...' : 'Activate' }}
+                </button>
+              </td>
+            </tr>
+          }
+          @if (!loading() && blockedJobs().length === 0) {
+            <tr>
+              <td colspan="6" class="py-12 text-center text-slate-500 text-sm">
+                No QC blocked jobs require action.
+              </td>
+            </tr>
+          }
+          @if (loading()) {
+            <tr>
+              <td colspan="6" class="py-12 text-center text-slate-500 text-sm">
+                Loading blocked jobs...
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,121 @@
+<div class="permission-add space-y-6">
+  <div class="space-y-2">
+    <app-page-back-nav label="Back to Permission Management" route="/permissions" />
+    <app-breadcrumb [items]="breadcrumbs" />
+    <div>
+      <h2 class="text-xl font-bold text-slate-900 dark:text-gray-900">Add Permission</h2>
+      <p class="text-xs text-gray-500 dark:text-gray-500">
+        Create a module permission with a unique semantic code (e.g. users.view).
+      </p>
+    </div>
+  </div>
+
+  <div class="p-4 md:p-6 rounded-2xl bg-white border border-gray-200 shadow-sm rounded-2xl shadow-sm max-w-2xl">
+    @if (backendError()) {
+      <div class="mb-5 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 dark:text-rose-400 text-sm">
+        {{ backendError() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5">
+      <div>
+        <label class="erp-label" for="permission-module">
+          Module Name <span class="text-rose-500">*</span>
+        </label>
+        <input
+          id="permission-module"
+          type="text"
+          class="erp-input"
+          formControlName="module"
+          placeholder="e.g. Users"
+          [class.border-rose-500]="isInvalid('module')"
+        />
+        @if (isInvalid('module')) {
+          <p class="field-error">Module name is required (max 100 characters).</p>
+        }
+      </div>
+
+      <div>
+        <label class="erp-label" for="permission-name">
+          Permission Name <span class="text-rose-500">*</span>
+        </label>
+        <input
+          id="permission-name"
+          type="text"
+          class="erp-input"
+          formControlName="name"
+          placeholder="e.g. View"
+          [class.border-rose-500]="isInvalid('name')"
+        />
+        @if (isInvalid('name')) {
+          <p class="field-error">Permission name is required (max 100 characters).</p>
+        }
+      </div>
+
+      <div>
+        <label class="erp-label" for="permission-code">
+          Permission Code <span class="text-rose-500">*</span>
+        </label>
+        <input
+          id="permission-code"
+          type="text"
+          class="erp-input font-mono"
+          formControlName="permission_code"
+          placeholder="e.g. users.view"
+          [class.border-rose-500]="isInvalid('permission_code')"
+        />
+        @if (isInvalid('permission_code')) {
+          <p class="field-error">
+            @if (form.controls.permission_code.hasError('required')) {
+              Permission code is required.
+            } @else if (form.controls.permission_code.hasError('permissionCodeFormat')) {
+              Use format module.action (lowercase, e.g. users.view).
+            } @else {
+              Permission code must not exceed 100 characters.
+            }
+          </p>
+        }
+      </div>
+
+      <div>
+        <label class="erp-label" for="permission-description">Description</label>
+        <textarea
+          id="permission-description"
+          class="erp-textarea"
+          formControlName="description"
+          placeholder="Describe what this permission allows..."
+          rows="4"
+          [class.border-rose-500]="isInvalid('description')"
+        ></textarea>
+        @if (isInvalid('description')) {
+          <p class="field-error">Description must not exceed 500 characters.</p>
+        }
+      </div>
+
+      <div>
+        <label class="erp-label" for="permission-status">
+          Status <span class="text-rose-500">*</span>
+        </label>
+        <select id="permission-status" class="erp-select" formControlName="status">
+          @for (status of permissionStatuses; track status) {
+            <option [value]="status">{{ status }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 pt-2">
+        <button type="submit" class="erp-btn-primary" [disabled]="submitting()">
+          @if (submitting()) {
+            <mat-spinner diameter="18" />
+            Saving...
+          } @else {
+            Save Permission
+          }
+        </button>
+        <button type="button" class="erp-btn-secondary" [disabled]="submitting()" (click)="onCancel()">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

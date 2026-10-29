@@ -1,0 +1,68 @@
+:host {
+  display: block;
+}
+
+.print-container {
+  max-width: 800px;
+}
+
+.invoice-items-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.invoice-fill {
+  flex: 1 1 auto;
+  min-height: 2.5rem;
+  border-left: 1px solid #000;
+  border-right: 1px solid #000;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+
+  :host {
+    display: block;
+    width: 100%;
+    min-height: calc(297mm - 16mm);
+  }
+
+  .print-container {
+    display: grid !important;
+    grid-template-rows: auto 1fr auto;
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: calc(297mm - 16mm);
+    height: calc(297mm - 16mm);
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    page-break-inside: auto;
+    break-inside: auto;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .invoice-items-section {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .invoice-fill {
+    flex: 1 1 auto;
+    min-height: 50mm;
+  }
+
+  .invoice-sheet-bottom,
+  .invoice-signoff {
+    flex-shrink: 0;
+  }
+}

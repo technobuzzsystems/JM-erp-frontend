@@ -1,0 +1,108 @@
+.user-list {
+  .skeleton-row {
+    @apply h-12 rounded-xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse;
+  }
+
+  .empty-state {
+    @apply flex flex-col items-center justify-center text-center py-16 px-6 gap-3;
+
+    .empty-icon {
+      @apply text-5xl;
+    }
+
+    h3 {
+      @apply text-lg font-bold text-slate-900 dark:text-slate-100;
+    }
+
+    p {
+      @apply text-sm text-slate-500 dark:text-slate-400 max-w-md;
+    }
+  }
+
+  .table-wrapper {
+    @apply rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden bg-white/50 dark:bg-zinc-900/30;
+  }
+
+  .user-name {
+    @apply font-semibold text-slate-900 dark:text-slate-100;
+  }
+
+  .user-code {
+    @apply text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5;
+  }
+
+  .user-username,
+  .user-email {
+    @apply text-sm text-slate-700 dark:text-slate-300;
+  }
+
+  .user-date {
+    @apply text-sm text-slate-500 dark:text-slate-400;
+  }
+
+  .role-badge {
+    @apply inline-block font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400
+      px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20;
+  }
+
+  .status-badge {
+    @apply px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider;
+  }
+
+  .actions-header {
+    @apply text-right min-w-[300px];
+  }
+
+  .actions-cell {
+    @apply min-w-[300px];
+  }
+
+  .action-group {
+    @apply flex flex-wrap items-center justify-end gap-1.5;
+  }
+
+  .action-btn {
+    @apply px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap;
+  }
+
+  .action-view {
+    @apply bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20
+      hover:bg-sky-500 hover:text-white;
+  }
+
+  .action-edit {
+    @apply bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20
+      hover:bg-amber-500 hover:text-white;
+  }
+
+  .action-toggle {
+    @apply bg-slate-500/10 text-slate-600 dark:text-slate-300 border border-slate-500/20
+      hover:bg-slate-600 hover:text-white dark:hover:bg-slate-500;
+  }
+
+  .action-delete {
+    @apply bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20
+      hover:bg-rose-500 hover:text-white;
+  }
+
+  ::ng-deep {
+    .user-table {
+      width: 100%;
+      background: transparent;
+    }
+
+    .user-row {
+      transition: background-color 0.15s ease;
+    }
+
+    .user-paginator {
+      background: transparent;
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+      margin-top: 0.5rem;
+    }
+
+    .mat-sort-header-arrow {
+      color: #10b981 !important;
+    }
+  }
+}

@@ -1,0 +1,206 @@
+<div class="jc-sheet">
+  <header class="jc-letterhead">
+    <img src="/assets/images/logo.png" alt="Hindustan Laser" class="jc-logo" />
+    <div class="jc-brand">
+      <div class="jc-brand-name">Hindustan Laser</div>
+      <div class="jc-brand-tag">Precision Laser Cutting &amp; Bending</div>
+      <div class="jc-brand-contact">
+        Sr. No. 24, Pasalkar Ind. Estate, Near Nanded City Technical Office, Nanded, Pune – 411068<br />
+        Design: 9588428696 &nbsp;·&nbsp; hindustanlaser7&#64;gmail.com &nbsp;·&nbsp; www.hindustanlaser.com<br />
+        GSTIN: 27AAAAA0000A1Z5
+      </div>
+    </div>
+    <div class="jc-docid">
+      <div class="jc-docid-kicker">Production Document</div>
+      <div class="jc-docid-title">Job Card</div>
+      <div class="jc-docid-number">{{ jobCard.job_number }}</div>
+      <div class="jc-docid-date">Date {{ displayDate(jobCard.job_date) || '—' }}</div>
+    </div>
+  </header>
+
+  <div class="jc-titlebar">
+    <span>Laser Cutting &amp; Bending Work Order</span>
+    <span class="jc-titlebar-meta">
+      {{ jobCard.with_po ? 'With PO' : 'Without PO' }}
+      <span class="jc-dot">·</span>
+      {{ withMaterialDisplay() === 'Yes' ? 'With Material' : 'Without Material' }}
+    </span>
+  </div>
+
+  <section class="jc-party">
+    <div class="jc-party-main">
+      <div class="jc-kicker">Customer</div>
+      <div class="jc-party-name">{{ (jobCard.customer?.company_name || '—') | customerName }}</div>
+      <div class="jc-party-line">
+        {{ (jobCard.customer?.name || '—') | customerName }}
+        <span class="jc-dot">·</span>
+        {{ jobCard.customer_mobile || jobCard.customer?.mobile || '—' }}
+      </div>
+      <div class="jc-party-address">{{ jobCard.customer_address || jobCard.customer?.address || '—' }}</div>
+    </div>
+    <div class="jc-party-side">
+      <div class="jc-kv">
+        <span>Job No.</span>
+        <strong>{{ jobCard.job_number }}</strong>
+      </div>
+      <div class="jc-kv">
+        <span>Job Date</span>
+        <strong>{{ displayDate(jobCard.job_date) || '—' }}</strong>
+      </div>
+      <div class="jc-kv">
+        <span>Dispatch</span>
+        <strong>{{ displayDate(jobCard.date_of_dispatch) || '—' }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <div class="jc-split">
+    <section class="jc-block">
+      <div class="jc-section-head">Job Specification</div>
+      <div class="jc-rows">
+        <div class="jc-row">
+          <span>Programmer</span>
+          <strong>{{ jobCard.programmer_name || '—' }}</strong>
+        </div>
+        <div class="jc-row">
+          <span>Customer Drawing</span>
+          <strong>{{ yesNo(jobCard.auto_card_drawing) }}</strong>
+        </div>
+        <div class="jc-row">
+          <span>Material</span>
+          <strong>{{ jobCard.material_name || '—' }}<ng-container *ngIf="jobCard.sub_material_name"> / {{ jobCard.sub_material_name }}</ng-container></strong>
+        </div>
+        <div class="jc-row">
+          <span>Thickness</span>
+          <strong>{{ thicknessDisplay() }}</strong>
+        </div>
+        <div class="jc-row">
+          <span>Cutting Gas</span>
+          <strong>{{ jobCard.gas_type || '—' }}</strong>
+        </div>
+        <div class="jc-row">
+          <span>With Material</span>
+          <strong>{{ withMaterialDisplay() }}</strong>
+        </div>
+        <div class="jc-row" *ngIf="repetitionCycles() > 1">
+          <span>Cutting Repetitions</span>
+          <strong>{{ repetitionCycles() }} Cycles (Same Sheet)</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="jc-block">
+      <div class="jc-section-head">Bending &amp; Machine</div>
+      <div class="jc-rows">
+        <div class="jc-row">
+          <span>Bending</span>
+          <strong>{{ yesNo(jobCard.bending_required) }}</strong>
+        </div>
+        <div class="jc-row">
+          <span>Bending Drawing</span>
+          <strong>{{ yesNo(jobCard.bending_drawing_attached) }}</strong>
+        </div>
+        <div class="jc-row">
+          <span>Bending Operator</span>
+          <strong>{{ jobCard.bending_operator || '—' }}</strong>
+        </div>
+        <div class="jc-row">
+          <span>Machine</span>
+          <strong>{{ machineDisplay() }}</strong>
+        </div>
+        <div class="jc-row">
+          <span>Machine Operator</span>
+          <strong>{{ jobCard.machine_operator || '—' }}</strong>
+        </div>
+        <div class="jc-row">
+          <span>Date of Dispatch</span>
+          <strong>{{ displayDate(jobCard.date_of_dispatch) || '—' }}</strong>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="jc-block">
+    <div class="jc-section-head">After Cutting Process</div>
+    <table class="jc-table">
+      <thead>
+        <tr>
+          <th>Particular</th>
+          <th class="num">Required Qty</th>
+          <th class="num">Actual Qty</th>
+          <th>Remark</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Job Qty.</td>
+          <td class="num">{{ getProcessQty('Job Qty') }}</td>
+          <td class="num write">{{ getProcessQty('Job Qty', 'actual_qty') }}</td>
+          <td class="remark">{{ getProcessRemark('Job Qty') }}</td>
+        </tr>
+        <tr>
+          <td>Bending Stroke</td>
+          <td class="num">{{ getProcessQty('Bending Stroke') }}</td>
+          <td class="num write">{{ getProcessQty('Bending Stroke', 'actual_qty') }}</td>
+          <td class="remark">{{ getProcessRemark('Bending Stroke') }}</td>
+        </tr>
+        <tr>
+          <td>Fabrication <span class="jc-yn">[{{ jobCard.fabrication_required ? 'Y' : 'N' }}]</span></td>
+          <td class="num">{{ jobCard.fabrication_qty || 0 }}</td>
+          <td class="num write"></td>
+          <td class="remark">—</td>
+        </tr>
+        <tr>
+          <td>Powder Coating <span class="jc-yn">[{{ jobCard.powder_coating_required ? 'Y' : 'N' }}]</span></td>
+          <td class="num">{{ jobCard.powder_coating_qty || 0 }}</td>
+          <td class="num write"></td>
+          <td class="remark">—</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="jc-signs">
+    <div class="jc-sign">
+      <div class="jc-sign-name">{{ drawingCheckedName() }}</div>
+      <div class="jc-sign-line"></div>
+      <div class="jc-sign-label">Drawing Checked</div>
+    </div>
+    <div class="jc-sign">
+      <div class="jc-sign-name">{{ inspectedByName() }}</div>
+      <div class="jc-sign-line"></div>
+      <div class="jc-sign-label">Inspected By</div>
+    </div>
+    <div class="jc-sign">
+      <div class="jc-sign-name">{{ approvedByName() }}</div>
+      <div class="jc-sign-line"></div>
+      <div class="jc-sign-label">Approved By</div>
+    </div>
+  </section>
+
+  <section class="jc-block">
+    <div class="jc-section-head">References for Billing</div>
+    <div class="jc-bill">
+      <div class="jc-bill-cell">
+        <span>Customer Challan No.</span>
+        <strong>{{ customerChallanDisplay() || '—' }}</strong>
+      </div>
+      <div class="jc-bill-cell">
+        <span>Our Bill &amp; Challan</span>
+        <strong>{{ billDisplay() }}</strong>
+      </div>
+      <div class="jc-bill-cell">
+        <span>Customer PO No.</span>
+        <strong>{{ jobCard.with_po ? (jobCard.customer_po_no || '—') : 'Without PO' }}</strong>
+      </div>
+      <div class="jc-bill-cell">
+        <span>Billing Date</span>
+        <strong>{{ jobCard.with_po ? billDateDisplay() : '—' }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <footer class="jc-footer">
+    Please check this job card and give approval before cutting. This is a computer-generated document of Hindustan Laser.
+  </footer>
+</div>

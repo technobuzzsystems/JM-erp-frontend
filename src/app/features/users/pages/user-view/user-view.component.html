@@ -1,0 +1,99 @@
+<div class="user-view space-y-6">
+  <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+    <div class="space-y-2">
+      <app-page-back-nav label="Back to User Management" route="/users" />
+      <app-breadcrumb [items]="breadcrumbs" />
+      <div>
+        <h2 class="text-xl font-bold text-slate-900 dark:text-gray-900">User Details</h2>
+        <p class="text-xs text-gray-500 dark:text-gray-500">Read-only view of user information.</p>
+      </div>
+    </div>
+
+    @if (user(); as currentUser) {
+      <a [routerLink]="['/users/edit', currentUser.id]" class="erp-btn-primary self-start lg:self-auto">
+        Edit User
+      </a>
+    }
+  </div>
+
+  <div class="p-4 md:p-6 rounded-2xl bg-white border border-gray-200 shadow-sm rounded-2xl shadow-sm max-w-3xl">
+    @if (loading()) {
+      <div class="space-y-4" aria-label="Loading user details">
+        @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+          <div class="skeleton-row"></div>
+        }
+      </div>
+    } @else if (user(); as currentUser) {
+      <dl class="detail-grid">
+        <div class="detail-item">
+          <dt>User Code</dt>
+          <dd><span class="user-code">{{ currentUser.user_code }}</span></dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>Full Name</dt>
+          <dd class="detail-value">{{ currentUser.full_name }}</dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>Username</dt>
+          <dd class="detail-value">{{ currentUser.username }}</dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>Email</dt>
+          <dd class="detail-value">{{ currentUser.email }}</dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>Assigned Role</dt>
+          <dd>
+            <span class="role-badge">{{ displayUserRole(currentUser) }}</span>
+            @if (currentUser.role_code) {
+              <span class="role-code-sub">{{ currentUser.role_code }}</span>
+            }
+          </dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>Status</dt>
+          <dd>
+            <span class="status-badge" [ngClass]="userStatusClass(currentUser.status)">
+              {{ currentUser.status }}
+            </span>
+          </dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>Created At</dt>
+          <dd class="detail-muted">{{ currentUser.created_at | date: 'medium' }}</dd>
+        </div>
+
+        <div class="detail-item">
+          <dt>Updated At</dt>
+          <dd class="detail-muted">{{ currentUser.updated_at | date: 'medium' }}</dd>
+        </div>
+
+        @if (currentUser.creator) {
+          <div class="detail-item">
+            <dt>Created By</dt>
+            <dd class="detail-value">
+              {{ currentUser.creator.full_name || currentUser.creator.username }}
+              ({{ currentUser.creator.email }})
+            </dd>
+          </div>
+        }
+
+        @if (currentUser.updater) {
+          <div class="detail-item">
+            <dt>Updated By</dt>
+            <dd class="detail-value">
+              {{ currentUser.updater.full_name || currentUser.updater.username }}
+              ({{ currentUser.updater.email }})
+            </dd>
+          </div>
+        }
+      </dl>
+    }
+  </div>
+</div>

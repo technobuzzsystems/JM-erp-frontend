@@ -1,0 +1,96 @@
+@if (!isEmbedded()) {
+<div class="print:hidden flex items-center justify-between p-4 bg-white border-b border-gray-200">
+  <button type="button" (click)="goBack()" class="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors">
+    <lucide-angular [img]="ArrowLeftIcon" size="18"></lucide-angular>
+    Back
+  </button>
+  <button type="button" (click)="printReport()" class="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-500 transition-colors shadow-sm">
+    <lucide-angular [img]="PrinterIcon" size="18"></lucide-angular>
+    Print Report
+  </button>
+</div>
+}
+
+@if (loading() && !isEmbedded()) {
+  <div class="flex items-center justify-center py-20 print:hidden">
+    <div class="animate-spin rounded-full h-9 w-9 border-2 border-emerald-600 border-t-transparent"></div>
+  </div>
+} @else if (jobCard()) {
+  <div class="bqc-report-wrap" [class.bqc-report-wrap--embedded]="isEmbedded()">
+    <article class="bqc-report">
+      <header class="bqc-report-header">
+        <div class="bqc-report-brand">
+          <span class="bqc-report-brand-name">HINDUSTAN LASER</span>
+          <span class="bqc-report-brand-sub">Production Quality Control</span>
+        </div>
+        <div class="bqc-report-title-block">
+          <h2 class="bqc-report-title">Bending Quality Report</h2>
+          <span class="bqc-report-badge">{{ jobCard()?.job_number }}</span>
+        </div>
+      </header>
+
+      <section class="bqc-section">
+        <div class="bqc-section-head">
+          <lucide-angular [img]="ClipboardCheckIcon" size="16"></lucide-angular>
+          <span>Job Identification</span>
+        </div>
+        <div class="bqc-info-grid bqc-info-grid--3">
+          <div class="bqc-info-cell">
+            <span class="bqc-label">Job Card No.</span>
+            <span class="bqc-value">{{ jobCard()?.job_number }}</span>
+          </div>
+          <div class="bqc-info-cell">
+            <span class="bqc-label">Customer</span>
+            <span class="bqc-value">{{ (jobCard()?.customer?.company_name || jobCard()?.customer?.name || 'N/A') | customerName }}</span>
+          </div>
+          <div class="bqc-info-cell">
+            <span class="bqc-label">Material / Thk</span>
+            <span class="bqc-value">{{ jobCard()?.material_name }} · {{ jobCard()?.thickness_mm }} mm</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="bqc-section">
+        <div class="bqc-section-head">
+          <lucide-angular [img]="RepeatIcon" size="16"></lucide-angular>
+          <span>Stroke Verification</span>
+        </div>
+        <div class="bqc-qty-panel" [class.bqc-qty-panel--mismatch]="strokeMismatch()">
+          <div class="bqc-qty-box">
+            <span class="bqc-qty-label">Job Strokes</span>
+            <span class="bqc-qty-number">{{ jobStrokes() }}</span>
+            <span class="bqc-qty-note">From job card</span>
+          </div>
+          <div class="bqc-qty-arrow">→</div>
+          <div class="bqc-qty-box bqc-qty-box--actual">
+            <span class="bqc-qty-label">Actual Strokes</span>
+            <span class="bqc-qty-number bqc-qty-number--actual">{{ actualStrokes() }}</span>
+            <span class="bqc-qty-note">As inspected</span>
+          </div>
+        </div>
+        @if (strokeMismatch() && deviationReason()) {
+          <div class="bqc-deviation-box">
+            <span class="bqc-field-label">Reason for stroke difference</span>
+            <p class="bqc-deviation-text">{{ deviationReason() }}</p>
+          </div>
+        }
+      </section>
+
+      <footer class="bqc-report-footer">
+        <div class="bqc-sign-block">
+          <span class="bqc-label">Inspected By</span>
+          <span class="bqc-sign-line">{{ inspectedByName() }}</span>
+        </div>
+        <div class="bqc-sign-block">
+          <span class="bqc-label">Date</span>
+          <span class="bqc-sign-line">
+            @if (reportDate()) {
+              {{ reportDate() | date:'dd MMM yyyy, h:mm a' }}
+            } @else { — }
+          </span>
+        </div>
+        <div class="bqc-status-pill bqc-status-pill--done">Completed</div>
+      </footer>
+    </article>
+  </div>
+}

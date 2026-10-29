@@ -1,0 +1,51 @@
+:host {
+  display: block;
+}
+
+@media print {
+  ::ng-deep body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  /* Hide the main app behind the modal only if body has print-modal class */
+  ::ng-deep body.print-modal app-root {
+    display: none !important;
+  }
+
+  /* Reset all material dialog container constraints for printing */
+  ::ng-deep .cdk-overlay-container,
+  ::ng-deep .cdk-global-overlay-wrapper,
+  ::ng-deep .cdk-overlay-pane,
+  ::ng-deep .mat-mdc-dialog-container,
+  ::ng-deep .mat-mdc-dialog-surface,
+  ::ng-deep .mdc-dialog__surface,
+  ::ng-deep .mdc-dialog__container {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    box-shadow: none !important;
+    background: white !important;
+    border: none !important;
+    overflow: visible !important;
+  }
+
+  ::ng-deep .cdk-overlay-backdrop {
+    display: none !important;
+  }
+
+  :host {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    background: white !important;
+  }
+}

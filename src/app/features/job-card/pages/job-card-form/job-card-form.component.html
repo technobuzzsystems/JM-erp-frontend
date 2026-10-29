@@ -1,0 +1,738 @@
+<div class="space-y-6">
+  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 no-print">
+    <div>
+      <app-page-back-nav label="Back to Job Cards" route="/job-cards"></app-page-back-nav>
+      <h2 class="text-xl font-bold mt-2">
+        {{ isEditMode() ? 'Edit Job Card' : 'Create Job Card' }}
+        <span *ngIf="jobCard()?.job_number" class="text-emerald-500 font-semibold ml-2">{{ jobCard()?.job_number }}</span>
+      </h2>
+      <p class="text-xs text-gray-500 mt-1">
+        Fill in all sections and create the job card directly. You can edit pending job cards until production starts.
+      </p>
+    </div>
+
+
+  </div>
+
+  <div *ngIf="isLocked()" class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 no-print">
+    This job card is locked because production has started. Only department workflow fields can be updated from Production Workflow screens.
+  </div>
+
+  <div *ngIf="loading()" class="flex justify-center py-16 no-print">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <div *ngIf="!loading()" class="max-w-5xl space-y-4 no-print">
+    <div class="bg-white border border-gray-200 shadow-sm rounded-2xl">
+      <div class="px-5 py-3 bg-slate-50 border-b border-gray-200 rounded-t-2xl flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+        <span class="text-gray-500">Customer <b class="text-gray-900 font-semibold">{{ (selectedCustomer()?.company_name || '—') | customerName }}</b></span>
+        <span class="hidden sm:inline text-gray-200">|</span>
+        <span class="text-gray-500">Material <b class="text-gray-900 font-semibold">{{ form.controls.material_name.value || '—' }}<ng-container *ngIf="selectedSubCategoryNames().length"> / {{ selectedSubCategoryNames().join(', ') }}</ng-container></b></span>
+        <span class="hidden sm:inline text-gray-200">|</span>
+        <span class="text-gray-500">Thickness <b class="text-gray-900 font-semibold">{{ form.controls.thickness_mm.value || '—' }} mm</b></span>
+        <span class="hidden sm:inline text-gray-200">|</span>
+        <span class="text-gray-500">Qty <b class="text-gray-900 font-semibold">{{ form.controls.job_qty_req.value ? (form.controls.job_qty_req.value * (form.controls.cutting_repetition_cycles.value || 1)) : '—' }}<ng-container *ngIf="(form.controls.cutting_repetition_cycles.value || 1) > 1 && form.controls.job_qty_req.value"> ({{ form.controls.job_qty_req.value }} × {{ form.controls.cutting_repetition_cycles.value }} cycles)</ng-container></b></span>
+        <span class="hidden sm:inline text-gray-200">|</span>
+        <span class="text-gray-500">Bending <b class="text-gray-900 font-semibold">{{ form.controls.bending_required.value ? 'Yes' : 'No' }}</b></span>
+        <span class="hidden sm:inline text-gray-200">|</span>
+        <span class="text-gray-500">PO <b class="text-gray-900 font-semibold">{{ form.controls.with_po.value ? 'With PO' : 'Without PO' }}</b></span>
+        <span class="ml-auto px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{{ jobCard()?.status || 'New' }}</span>
+      </div>
+
+      <div class="px-4 pt-4">
+        <nav class="job-card-tabbar" aria-label="Job card sections">
+          <button *ngFor="let tab of visibleTabs()"
+                  type="button"
+                  class="job-card-tab"
+                  [class.active]="activeTab() === tab.id"
+                  (click)="selectTab(tab.id)">
+            {{ tab.label }}
+          </button>
+        </nav>
+      </div>
+
+      <form class="p-5 md:p-6 space-y-5" [formGroup]="form">
+        <div class="min-h-[280px]">
+        <!-- Section 1 -->
+        <div *ngIf="activeTab() === 0" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="field-label">Customer *</label>
+                <div class="flex items-start gap-2">
+                  <div class="customer-search flex-1">
+                    <svg class="customer-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z"/>
+                    </svg>
+                    <input type="text"
+                           class="erp-input customer-search-input"
+                           placeholder="Search by company, name or code..."
+                           [formControl]="customerSearchCtrl"
+                           [matAutocomplete]="auto"
+                           autocomplete="off">
+                    <button *ngIf="customerSearchCtrl.value"
+                            type="button"
+                            (click)="clearCustomerSelection()"
+                            class="customer-search-clear"
+                            title="Clear customer selection">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                    <mat-autocomplete
+                      #auto="matAutocomplete"
+                      class="customer-ac-panel"
+                      panelClass="customer-ac-panel"
+                      [displayWith]="displayCustomerFn"
+                      [hideSingleSelectionIndicator]="true"
+                      (optionSelected)="onCustomerAutoSelected($event)"
+                    >
+                      <mat-option *ngIf="filteredCustomers().length === 0" disabled class="customer-ac-empty">
+                        No matching customers
+                      </mat-option>
+                      <mat-option *ngFor="let c of filteredCustomers()" [value]="c" [disabled]="!!c.is_blocked">
+                        <span class="cust-row" [class.cust-row-blocked]="c.is_blocked">
+                          <span class="cust-avatar" [attr.data-tone]="customerAvatarTone(c)">{{ customerInitial(c) }}</span>
+                          <span class="cust-meta">
+                            <span class="cust-name">{{ c.company_name | customerName }}</span>
+                            <span class="cust-sub">
+                              <span *ngIf="c.customer_code" class="cust-code">{{ c.customer_code }}</span>
+                              <span *ngIf="c.name">{{ c.name | customerName }}</span>
+                              <span *ngIf="c.mobile" class="cust-mobile">{{ c.mobile }}</span>
+                            </span>
+                          </span>
+                          <span *ngIf="c.is_blocked" class="cust-blocked">Blocked</span>
+                        </span>
+                      </mat-option>
+                    </mat-autocomplete>
+                  </div>
+                  <button type="button"
+                          (click)="showCreateCustomerModal.set(true)"
+                          class="customer-add-btn"
+                          title="Create New Customer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                  </button>
+                </div>
+                <p *ngIf="isInvalid('customer_id')" class="field-error">Customer is required.</p>
+              </div>
+              <div>
+                <label class="field-label">Job Date *</label>
+                <input type="date" formControlName="job_date" class="erp-input" />
+                <p *ngIf="isInvalid('job_date')" class="field-error">Job date is required.</p>
+              </div>
+              <div>
+                <label class="field-label">Company Name</label>
+                <input type="text" class="erp-input" readonly
+                       [value]="(selectedCustomer()?.company_name || '') | customerName"
+                       placeholder="Auto-filled from customer" />
+              </div>
+              <div>
+                <label class="field-label">Customer Name</label>
+                <input type="text" class="erp-input" readonly
+                       [value]="(selectedCustomer()?.name || '') | customerName"
+                       placeholder="Auto-filled from customer" />
+              </div>
+              <div>
+                <label class="field-label">Customer Mobile</label>
+                <input type="text" formControlName="customer_mobile" class="erp-input" placeholder="Optional" />
+              </div>
+              <div>
+                <label class="field-label">Customer Email</label>
+                <input type="email" formControlName="customer_email" class="erp-input" placeholder="Optional" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="field-label">Customer Address</label>
+                <textarea class="erp-input" rows="2"
+                          formControlName="customer_address"
+                          placeholder="Auto-filled from customer (Editable for this job)"></textarea>
+              </div>
+            </div>
+        </div>
+
+        <!-- Section 2 -->
+        <div *ngIf="activeTab() === 1" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="field-label">Designer / Programmer *</label>
+                @if (isAdminCreator()) {
+                  <select formControlName="programmer_user_id" class="erp-input">
+                    <option value="">Select designer...</option>
+                    <option *ngFor="let d of designers()" [ngValue]="d.id">
+                      {{ d.full_name || d.username }}
+                    </option>
+                  </select>
+                  <p *ngIf="designerAssignmentLocked()" class="text-xs text-gray-500 mt-1">This designer has already released the job to cutting and cannot be changed.</p>
+                  <p *ngIf="isInvalid('programmer_user_id')" class="field-error">Designer is required.</p>
+                } @else {
+                  <input type="text" formControlName="programmer_name" class="erp-input" readonly />
+                }
+              </div>
+              <div class="space-y-4">
+                <div>
+                  <label class="field-label">Material *</label>
+                  <select formControlName="material_name" class="erp-input">
+                    <option value="" disabled>Select material...</option>
+                    <option *ngFor="let material of materials()" [value]="material.material_name">
+                      {{ material.material_name }}
+                    </option>
+                  </select>
+                  <p *ngIf="!materials().length" class="text-[11px] text-amber-600 mt-1">
+                    No materials in master. Ask admin to add materials first.
+                  </p>
+                  <p *ngIf="isInvalid('material_name')" class="field-error">Material is required.</p>
+                  <div *ngIf="selectedSubCategories().length" class="mt-4" data-subcat-root>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                      <label class="field-label !mb-0">Sub-Categories</label>
+                      <span *ngIf="selectedSubCategoryNames().length"
+                            class="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5">
+                        {{ selectedSubCategoryNames().length }} selected
+                      </span>
+                    </div>
+
+                    <div class="relative">
+                      <button type="button"
+                              class="w-full min-h-[46px] px-3 py-2 rounded-xl border bg-white text-left transition-all
+                                     flex items-start justify-between gap-2
+                                     disabled:opacity-60 disabled:cursor-not-allowed
+                                     hover:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                              [class.border-gray-200]="!subDropdownOpen()"
+                              [class.border-emerald-400]="subDropdownOpen()"
+                              [class.ring-2]="subDropdownOpen()"
+                              [class.ring-emerald-500/20]="subDropdownOpen()"
+                              [disabled]="isLocked() || form.controls.sub_category_ids.disabled"
+                              (click)="toggleSubCategoryDropdown()"
+                              aria-haspopup="listbox"
+                              [attr.aria-expanded]="subDropdownOpen()">
+                        <div class="flex-1 min-w-0">
+                          <div *ngIf="selectedSubCategoryNames().length; else subCatPlaceholder"
+                               class="flex flex-wrap gap-1.5">
+                            <span *ngFor="let sub of selectedSubCategories()"
+                                  [hidden]="!isSubCategorySelected(sub.id)"
+                                  class="inline-flex items-center gap-1 max-w-full rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100 text-xs font-semibold pl-2 pr-1 py-1"
+                                  (click)="$event.stopPropagation()">
+                              <span class="truncate">{{ sub.name }}</span>
+                              <button type="button"
+                                      class="shrink-0 w-4 h-4 rounded-md flex items-center justify-center text-emerald-600 hover:bg-emerald-100 hover:text-emerald-900 transition-colors"
+                                      [disabled]="isLocked() || form.controls.sub_category_ids.disabled"
+                                      (click)="removeSubCategory(sub.id); $event.stopPropagation()"
+                                      [attr.aria-label]="'Remove ' + sub.name">
+                                <span class="material-symbols-outlined text-[14px] leading-none">close</span>
+                              </button>
+                            </span>
+                          </div>
+                          <ng-template #subCatPlaceholder>
+                            <span class="text-sm text-gray-400 font-medium">Select one or more finishes…</span>
+                          </ng-template>
+                        </div>
+                        <span class="material-symbols-outlined text-gray-400 text-[20px] shrink-0 mt-0.5 transition-transform duration-200"
+                              [class.rotate-180]="subDropdownOpen()">expand_more</span>
+                      </button>
+
+                      <div *ngIf="subDropdownOpen()"
+                           class="absolute z-30 mt-2 w-full rounded-2xl border border-gray-200 bg-white shadow-xl shadow-emerald-900/5 overflow-hidden"
+                           role="listbox"
+                           aria-multiselectable="true"
+                           (click)="$event.stopPropagation()">
+                        <div class="px-3.5 py-2.5 border-b border-gray-100 bg-gradient-to-r from-emerald-50/80 to-white flex items-center justify-between gap-2">
+                          <div>
+                            <p class="text-xs font-bold text-gray-800">Available finishes</p>
+                            <p class="text-[11px] text-gray-500">For {{ form.controls.material_name.value || 'selected material' }} ({{ selectedSubCategories().length }} finishes available)</p>
+                          </div>
+                          <button type="button"
+                                  *ngIf="selectedSubCategoryNames().length"
+                                  class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 hover:underline disabled:opacity-50"
+                                  [disabled]="isLocked() || form.controls.sub_category_ids.disabled"
+                                  (click)="clearSubCategories()">Clear all</button>
+                        </div>
+
+                        <div class="max-h-52 overflow-y-auto overflow-x-hidden p-1.5 space-y-0.5 custom-subcat-scrollbar">
+                          <div *ngIf="selectedSubCategories().length === 0" class="py-5 px-3 text-center text-xs text-gray-400">
+                            No sub-categories/finishes added for <strong class="text-gray-600">{{ form.controls.material_name.value || 'this material' }}</strong> in Material Master.
+                          </div>
+                          <label *ngFor="let sub of selectedSubCategories()"
+                                 class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm cursor-pointer transition-colors select-none"
+                                 [ngClass]="isSubCategorySelected(sub.id)
+                                   ? 'bg-emerald-50 text-emerald-900 font-semibold ring-1 ring-emerald-100'
+                                   : 'text-gray-700 hover:bg-gray-50'">
+                            <input type="checkbox"
+                                   class="accent-emerald-600 w-4 h-4 shrink-0 cursor-pointer"
+                                   [checked]="isSubCategorySelected(sub.id)"
+                                   (change)="toggleSubCategory(sub.id)" />
+                            <span class="flex-1 truncate">{{ sub.name }}</span>
+                            <span *ngIf="isSubCategorySelected(sub.id)"
+                                  class="text-[10px] font-bold uppercase tracking-wide text-emerald-700 bg-emerald-100/80 rounded-md px-1.5 py-0.5">
+                              Added
+                            </span>
+                          </label>
+                        </div>
+
+                        <div class="px-3.5 py-2.5 border-t border-gray-100 bg-gray-50/70 flex items-center justify-between gap-2">
+                          <span class="text-[11px] text-gray-500">
+                            {{ selectedSubCategoryNames().length || 0 }} of {{ selectedSubCategories().length }} selected
+                          </span>
+                          <button type="button"
+                                  class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 transition-colors shadow-sm"
+                                  (click)="subDropdownOpen.set(false)">
+                            Done
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label class="field-label">Thickness (mm) *</label>
+                <input type="number" step="0.01" formControlName="thickness_mm" class="erp-input" />
+                <p *ngIf="isInvalid('thickness_mm')" class="field-error">Enter a valid thickness (min 0.01 mm).</p>
+              </div>
+              <div>
+                <label class="field-label">Gas Type *</label>
+                <select formControlName="gas_type" class="erp-input">
+                  <option *ngFor="let gas of gasTypes" [value]="gas">{{ gas }}</option>
+                </select>
+              </div>
+              <div class="md:col-span-2 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center gap-6 min-h-[46px]">
+                  <label class="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" formControlName="auto_card_drawing" class="accent-emerald-500" />
+                    <span>AutoCAD Drawing Attached</span>
+                  </label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" formControlName="with_material" class="accent-emerald-500" />
+                    <span>Material Provided By Customer</span>
+                  </label>
+                </div>
+              </div>
+              <div *ngIf="form.controls.auto_card_drawing.value" class="md:col-span-2 p-3 bg-emerald-50/50 rounded-xl border border-emerald-100 flex items-center justify-between">
+                  <div class="flex-1">
+                    <label class="block text-xs font-semibold text-emerald-800 mb-1">Upload AutoCAD Drawing (Required)</label>
+                    <input type="file" 
+                           class="text-sm w-full file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-700 hover:file:bg-emerald-200 transition-colors cursor-pointer" 
+                           (change)="onAutoCADFileSelected($event)" />
+                  </div>
+                  <div *ngIf="pendingAutoCADFile()" class="text-emerald-600 ml-4 shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                  </div>
+                  <div *ngIf="!pendingAutoCADFile() && attachments().length > 0" class="text-emerald-600 text-xs font-medium ml-4 shrink-0">
+                    File previously uploaded
+                  </div>
+              </div>
+            </div>
+        </div>
+
+        <!-- Section 3 -->
+        <div *ngIf="activeTab() === 2" class="space-y-4">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" formControlName="bending_required" class="accent-emerald-500" />
+              <span class="font-semibold">Bending Required</span>
+            </label>
+            <div *ngIf="form.controls.bending_required.value" class="grid grid-cols-1 gap-4">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" formControlName="bending_drawing_attached" class="accent-emerald-500" />
+                <span>Bending Drawing Attached</span>
+              </label>
+              
+              <div *ngIf="form.controls.bending_drawing_attached.value" class="p-3 bg-emerald-50/50 rounded-xl border border-emerald-100 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <div class="flex-1">
+                    <label class="block text-xs font-semibold text-emerald-800 mb-1">Upload Bending Drawing (Required)</label>
+                    <input type="file" multiple
+                           class="text-sm w-full file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-700 hover:file:bg-emerald-200 transition-colors cursor-pointer" 
+                           (change)="onBendingFileSelected($event)" />
+                  </div>
+                  <div *ngIf="pendingBendingFiles().length === 0 && attachments().length > 0" class="text-emerald-600 text-xs font-medium ml-4 shrink-0">
+                    <ng-container *ngIf="attachments().length > 0">
+                      Files previously uploaded
+                    </ng-container>
+                  </div>
+                </div>
+                
+                <div *ngIf="pendingBendingFiles().length > 0" class="flex flex-col gap-1 mt-2">
+                  <div *ngFor="let file of pendingBendingFiles(); let i = index" class="flex items-center justify-between bg-white px-2 py-1 rounded text-xs border border-gray-100 shadow-sm">
+                    <span class="truncate max-w-[250px] text-gray-700" [title]="file.name">{{ file.name }}</span>
+                    <button type="button" (click)="removePendingBendingFile(i)" class="text-red-500 hover:text-red-700 shrink-0 ml-2">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+        </div>
+
+        <!-- Section 4 -->
+        <div *ngIf="activeTab() === 3" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="field-label">Required Job Quantity (Per Cycle)</label>
+                <input type="number" formControlName="job_qty_req" class="erp-input" min="0" placeholder="Optional" />
+              </div>
+              <div>
+                <label class="field-label">Cutting Repetitions (Cycles)</label>
+                <input type="number" formControlName="cutting_repetition_cycles" class="erp-input" min="1" step="1" placeholder="1" />
+                <p class="text-[11px] text-gray-500 mt-1">Program executions on the same sheet (default 1).</p>
+              </div>
+              <div>
+                <label class="field-label">Required Bending Strokes</label>
+                <input type="number" formControlName="bending_stroke_req" class="erp-input"
+                       [disabled]="!form.controls.bending_required.value" />
+              </div>
+            </div>
+            <div *ngIf="(form.controls.job_qty_req.value || 0) > 0 && (form.controls.cutting_repetition_cycles.value || 1) > 1"
+                 class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 flex items-center justify-between text-xs text-emerald-900">
+              <span class="font-medium">Total Expected Physical Parts (Same Sheet):</span>
+              <span class="font-bold text-sm text-emerald-700">
+                {{ (form.controls.job_qty_req.value || 0) * (form.controls.cutting_repetition_cycles.value || 1) }} pcs
+                <span class="text-xs font-normal text-emerald-800">({{ form.controls.job_qty_req.value }} Job Qty × {{ form.controls.cutting_repetition_cycles.value }} Repetitions)</span>
+              </span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="flex flex-col gap-3 pt-[22px]">
+                <label class="inline-flex items-center gap-2 cursor-pointer h-[46px]">
+                  <input type="checkbox" formControlName="fabrication_required" class="accent-emerald-500" />
+                  <span class="font-semibold text-sm text-gray-800">Fabrication Required</span>
+                </label>
+                <div *ngIf="form.controls.fabrication_required.value">
+                  <label class="field-label">Fabrication Quantity</label>
+                  <input type="number" formControlName="fabrication_qty" class="erp-input" min="0" />
+                </div>
+              </div>
+              <div class="flex flex-col gap-3 pt-[22px]">
+                <label class="inline-flex items-center gap-2 cursor-pointer h-[46px]">
+                  <input type="checkbox" formControlName="powder_coating_required" class="accent-emerald-500" />
+                  <span class="font-semibold text-sm text-gray-800">Powder Coating Required</span>
+                </label>
+                <div *ngIf="form.controls.powder_coating_required.value">
+                  <label class="field-label">Powder Coating Quantity</label>
+                  <input type="number" formControlName="powder_coating_qty" class="erp-input" min="0" />
+                </div>
+              </div>
+            </div>
+        </div>
+
+        <!-- Section 5 -->
+        <div *ngIf="activeTab() === 4" class="space-y-4">
+            <p class="text-xs text-gray-500">
+              Select machine and operators. The cutting operator will only see this job after the designer uploads NC/NCEX, Production Report, and releases it.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="field-label">Machine</label>
+                <select formControlName="machine_no" class="erp-input">
+                  <option [ngValue]="null">Unassigned</option>
+                  <option *ngFor="let m of laserMachines()" [ngValue]="m.id">
+                    {{ m.name }} {{ m.capacity ? '(' + m.capacity + ')' : '' }}
+                  </option>
+                </select>
+                <p *ngIf="!machines().length" class="text-[11px] text-amber-600 mt-1">
+                  No machines in master. Register machines under Production > Machines.
+                </p>
+              </div>
+              <div>
+                <label class="field-label">Cutting Operator</label>
+                <select formControlName="machine_operator_id" class="erp-input">
+                  <option [ngValue]="null">Select operator...</option>
+                  <option *ngFor="let op of machineOperators()" [ngValue]="op.id">
+                    {{ op.full_name }} ({{ op.username }})
+                  </option>
+                </select>
+              </div>
+              <div *ngIf="form.controls.bending_required.value">
+                <label class="field-label">Bending Operator</label>
+                <select formControlName="bending_operator_id" class="erp-input">
+                  <option [ngValue]="null">Select operator...</option>
+                  <option *ngFor="let op of bendingOperators()" [ngValue]="op.id">
+                    {{ op.full_name }} ({{ op.username }})
+                  </option>
+                </select>
+              </div>
+            </div>
+        </div>
+
+        <!-- Section 6 -->
+        <div *ngIf="activeTab() === 5" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="field-label">Purchase Order</label>
+                <select formControlName="with_po" class="erp-input">
+                  <option [ngValue]="false">Without PO</option>
+                  <option [ngValue]="true">With PO</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Customer Challan Number</label>
+                <input type="text" formControlName="customer_challan_no" class="erp-input" />
+              </div>
+            </div>
+
+            <div *ngIf="form.controls.with_po.value" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="field-label">Customer PO Number *</label>
+                <input type="text" formControlName="customer_po_no" class="erp-input" />
+                <p *ngIf="isInvalid('customer_po_no')" class="field-error">Customer PO number is required.</p>
+              </div>
+              <div>
+                <label class="field-label">Date of PO</label>
+                <input type="date" formControlName="billing_date" class="erp-input" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="field-label">Attach PO PDF *</label>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <label class="erp-btn-secondary cursor-pointer inline-flex items-center justify-center px-4 py-2.5">
+                    Choose PDF
+                    <input type="file" class="hidden" accept=".pdf,application/pdf" (change)="onPoFileSelected($event)" />
+                  </label>
+                  <span *ngIf="poAttachmentName()" class="text-xs text-emerald-600 font-semibold truncate">
+                    {{ poAttachmentName() }}
+                  </span>
+                  <button *ngIf="hasPoAttachment()" type="button"
+                          class="erp-btn-secondary inline-flex items-center justify-center px-4 py-2.5 text-xs"
+                          (click)="openPoPdf()">
+                    Show PDF
+                  </button>
+                  <button *ngIf="pendingPoFile()" type="button" class="text-xs text-red-500 hover:text-red-400"
+                          (click)="clearPendingPoFile()">
+                    Remove
+                  </button>
+                </div>
+                <p *ngIf="!hasPoAttachment()" class="text-[11px] text-amber-600 mt-1">Upload the customer purchase order PDF.</p>
+              </div>
+
+              <div *ngIf="hasPoAttachment()" class="md:col-span-2 rounded-xl border border-emerald-100 bg-emerald-50/40 p-4 space-y-4">
+                <p class="text-[11px] text-emerald-800 font-semibold">
+                  Enter PO commercial details (plain amount without GST). These values are saved on the Job Card.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label class="field-label">Number of Job Cards</label>
+                    <input type="number" min="1" step="1" formControlName="po_job_card_count" class="erp-input"
+                           placeholder="e.g. 1" />
+                  </div>
+                  <div>
+                    <label class="field-label">Total Quantity</label>
+                    <input type="number" min="1" step="1" formControlName="po_total_qty" class="erp-input"
+                           placeholder="e.g. 10" />
+                  </div>
+                  <div>
+                    <label class="field-label">Total Amount (without GST) ₹</label>
+                    <input type="number" min="0.01" step="0.01" formControlName="po_total_amount" class="erp-input"
+                           placeholder="e.g. 1464.00" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="field-label">Job Card Quantity</label>
+                    <input type="number" min="1" step="1" formControlName="charge_qty" class="erp-input"
+                           placeholder="Qty for this JC" />
+                  </div>
+                  <div>
+                    <label class="field-label">JC Amount (without GST) ₹</label>
+                    <input type="number" min="0.01" step="0.01" formControlName="charges_amount" class="erp-input"
+                           placeholder="Amount for this JC" />
+                  </div>
+                </div>
+              </div>
+            </div>
+        </div>
+
+        <!-- Section 7 -->
+        <div *ngIf="canCreateOrEdit() && activeTab() === 6" class="space-y-4">
+          <div class="rounded-xl border border-gray-200 bg-slate-50/70 p-4 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+              <div class="flex-1 min-w-0">
+                <label class="field-label">Attachment Type</label>
+                <select class="erp-input"
+                        name="attachmentType"
+                        [ngModel]="pendingUploadType()"
+                        [ngModelOptions]="{standalone: true}"
+                        (ngModelChange)="onAttachmentTypeChange($event)">
+                  <option *ngFor="let opt of attachmentOptions" [value]="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
+              <div class="sm:w-48 shrink-0">
+                <label class="field-label">Allowed</label>
+                <div class="h-[46px] px-3 rounded-[10px] border border-emerald-100 bg-emerald-50 text-emerald-700 text-sm font-semibold flex items-center">
+                  {{ allowedExtensionsHint() }}
+                </div>
+              </div>
+            </div>
+
+            <input #attachmentFileInput
+                   type="file"
+                   multiple
+                   [accept]="filePickerAccept()"
+                   class="sr-only"
+                   (change)="onAttachmentSelected($event)" />
+
+            <button type="button"
+                    class="file-dropzone w-full"
+                    (click)="attachmentFileInput.click()">
+              <span class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl font-bold">+</span>
+              <span class="text-sm font-semibold text-gray-800">Upload {{ getAttachmentLabel(pendingUploadType()) }} files</span>
+              <span class="text-xs text-gray-500">Select multiple {{ allowedExtensionsHint() }} files. Other types are blocked.</span>
+            </button>
+          </div>
+
+          <div *ngIf="!pendingAttachments().length && !attachments().length"
+               class="rounded-xl border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-400">
+            No files added yet.
+          </div>
+
+          <div *ngIf="pendingAttachments().length" class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-semibold text-gray-800">Queued for upload</h4>
+              <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">{{ pendingAttachments().length }}</span>
+            </div>
+            <div class="rounded-xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
+              <div *ngFor="let pending of pendingAttachments(); let i = index"
+                   class="flex items-center gap-3 px-3 py-2.5 bg-white hover:bg-slate-50">
+                <div class="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-[10px] font-bold uppercase shrink-0">
+                  {{ fileExt(pending.file.name) }}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-gray-900 truncate">{{ pending.file.name }}</p>
+                  <p class="text-[11px] text-gray-500">{{ getAttachmentLabel(pending.type) }} · {{ formatFileSize(pending.file.size) }}</p>
+                </div>
+                <button type="button"
+                        class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50"
+                        (click)="removePendingAttachment(i)">
+                  Remove
+                </button>
+              </div>
+            </div>
+            <p *ngIf="!jobCardId()" class="text-[11px] text-gray-400">These files upload when you create the job card.</p>
+          </div>
+
+          <div *ngIf="attachments().length" class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-semibold text-gray-800">Uploaded</h4>
+              <span class="text-[11px] font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full">{{ attachments().length }}</span>
+            </div>
+            <div class="rounded-xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
+              <div *ngFor="let file of attachments()"
+                   class="flex items-center gap-3 px-3 py-2.5 bg-white hover:bg-slate-50">
+                <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-[10px] font-bold uppercase shrink-0">
+                  {{ fileExt(file.filename) }}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-gray-900 truncate">{{ file.filename }}</p>
+                  <p class="text-[11px] text-gray-500">{{ getAttachmentLabel(file.attachment_type) }}</p>
+                </div>
+                <button type="button"
+                        class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50"
+                        (click)="confirmRemoveAttachment(file)">
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-5 mt-2 border-t border-gray-100">
+          <button type="button"
+                  *ngIf="!isFirstTab()"
+                  (click)="prevTab()"
+                  class="px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors">
+            Back
+          </button>
+          <button type="button"
+                  *ngIf="!isLastTab()"
+                  (click)="nextTab()"
+                  class="px-5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors">
+            Next
+          </button>
+          <button *ngIf="canCreateOrEdit()"
+                  type="button"
+                  class="erp-btn-primary px-5 py-2.5 rounded-xl"
+                  [disabled]="saving() || isLocked()"
+                  (click)="submitJobCard()">
+            {{ isEditMode() ? 'Save Changes' : 'Create Job Card' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <p class="text-[11px] text-gray-400 px-1">
+      Admin / Designer can create and edit before production. Production Manager assigns machine and operators. Departments update only their workflow section after creation.
+    </p>
+  </div>
+<!-- Create Customer Modal -->
+<div *ngIf="showCreateCustomerModal()" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+  <div class="w-full max-w-lg p-6 rounded-2xl bg-white border border-gray-200 shadow-xl flex flex-col max-h-[90vh] overflow-y-auto">
+    <h3 class="font-bold text-lg border-b border-gray-200 pb-3 mb-4">Register New Customer</h3>
+    <form (ngSubmit)="onCreateCustomer()" class="space-y-4 text-xs">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-gray-500 mb-1">Company Name *</label>
+          <input type="text" [(ngModel)]="newCustomer.company_name" name="companyName" required class="w-full p-2.5 rounded-lg bg-white border border-gray-200 outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block text-gray-500 mb-1">Contact Person *</label>
+          <input type="text" [(ngModel)]="newCustomer.name" name="contactPerson" required class="w-full p-2.5 rounded-lg bg-white border border-gray-200 outline-none focus:border-emerald-500">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-gray-500 mb-1">Mobile <span class="text-rose-500">*</span></label>
+          <input type="text" [(ngModel)]="newCustomer.mobile" name="mobile" required pattern="^[6-9][0-9]{9}$" maxlength="10" #modalCustMobileCtrl="ngModel"
+                 (input)="newCustomer.mobile = newCustomer.mobile.replace(/[^0-9]/g, '').slice(0, 10)"
+                 placeholder="10-digit mobile (e.g. 9876543210)"
+                 class="w-full p-2.5 rounded-lg bg-white border outline-none transition-colors"
+                 [ngClass]="modalCustMobileCtrl.invalid && modalCustMobileCtrl.touched ? 'border-rose-500 focus:border-rose-500 ring-1 ring-rose-500/20' : 'border-gray-200 focus:border-emerald-500'">
+          <div *ngIf="modalCustMobileCtrl.invalid && modalCustMobileCtrl.touched" class="text-rose-500 mt-1 text-[10px] font-medium">
+            Please enter a valid 10-digit mobile number starting with 6-9
+          </div>
+        </div>
+        <div>
+          <label class="block text-gray-500 mb-1">Email</label>
+          <input type="email" [(ngModel)]="newCustomer.email" name="email" class="w-full p-2.5 rounded-lg bg-white border border-gray-200 outline-none focus:border-emerald-500">
+        </div>
+      </div>
+      <div>
+        <label class="block text-gray-500 mb-1">GST Number</label>
+        <input type="text" [(ngModel)]="newCustomer.gst_number" name="gstNumber" class="w-full p-2.5 rounded-lg bg-white border border-gray-200 outline-none focus:border-emerald-500">
+      </div>
+      <div>
+        <label class="block text-gray-500 mb-1">Address</label>
+        <textarea [(ngModel)]="newCustomer.address" name="address" rows="3" class="w-full p-2.5 rounded-lg bg-white border border-gray-200 outline-none focus:border-emerald-500"></textarea>
+      </div>
+      <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
+        <button type="button" (click)="showCreateCustomerModal.set(false)" class="px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 font-semibold transition-colors">Cancel</button>
+        <button type="submit" [disabled]="creatingCustomer()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg font-bold text-white transition-colors flex items-center gap-2">
+          <mat-spinner *ngIf="creatingCustomer()" diameter="16"></mat-spinner>
+          Save Customer
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+  <div *ngIf="showPrintPreview() && previewJobCard() as printable" class="no-print space-y-4">
+    <div class="flex justify-end gap-2">
+      <button type="button" class="erp-btn-secondary" (click)="showPrintPreview.set(false)">Close Preview</button>
+      <button type="button" class="erp-btn-primary" (click)="printJobCard()">Print A4 Sheet</button>
+    </div>
+    <app-job-card-print [jobCard]="printable"></app-job-card-print>
+  </div>
+
+  <div *ngIf="showPrintPreview() && previewJobCard() as printable" class="print-only">
+    <app-job-card-print [jobCard]="printable"></app-job-card-print>
+  </div>
+</div>
+
+<div *ngIf="showUploadRequiredPopup()" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div class="p-6 text-center">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+      </div>
+      <h3 class="text-lg font-bold text-gray-900 mb-2">Upload Required</h3>
+      <p class="text-sm text-gray-600 mb-6">
+        You marked that a <strong class="font-semibold text-gray-900">{{ showUploadRequiredPopup()?.type === 'autocad' ? 'AutoCAD' : 'Bending' }} Drawing</strong> is attached. Please upload the file before proceeding.
+      </p>
+      <button type="button" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-semibold transition-colors" (click)="showUploadRequiredPopup.set(null)">
+        Okay, I'll upload it
+      </button>
+    </div>
+  </div>
+</div>

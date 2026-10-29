@@ -1,0 +1,11 @@
+---
+description: Keep existing ERP behavior; optimize UI load time without changing functionality or the database.
+alwaysApply: true
+---
+
+# ERP change constraints
+
+- Do not change existing functionality, routes, filters, KPIs, or user-visible behavior unless the user explicitly asks.
+- Do not request or assume database/schema changes. Backend data shape and APIs stay compatible.
+- Treat load time as a requirement. Avoid extra API calls on page load, defer data that is only needed for create/edit modals, and keep list screens light.
+- Speed up screens without changing what they show or how they work.

@@ -1,0 +1,235 @@
+<div class="cutting-qc-workflow space-y-6">
+  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs text-emerald-500 font-semibold uppercase tracking-wider mb-1">
+        <span>📁</span>
+        <span>Production Workflow</span>
+      </div>
+      <h2 class="text-xl font-bold text-gray-900">{{ pageTitle() }}</h2>
+      <p class="text-xs text-gray-500 mt-1">
+        Inspect completed cutting jobs and pass or reject quality checks.
+      </p>
+    </div>
+    <span class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20 self-start">
+      {{ total() }} Jobs
+    </span>
+  </div>
+
+  <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+    <div class="max-w-md w-full">
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        (ngModelChange)="onSearchChange()"
+        placeholder="Search job number, customer, material..."
+        class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm outline-none focus:border-emerald-500/50"
+      />
+    </div>
+    @if (showDateFilter()) {
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="date" [(ngModel)]="filterStartDate" (ngModelChange)="onDateFilterChange()"
+               class="px-3 py-2 rounded-xl bg-gray-50 border border-gray-200 text-xs font-medium text-gray-700 outline-none focus:border-emerald-500" title="From date" />
+        <input type="date" [(ngModel)]="filterEndDate" (ngModelChange)="onDateFilterChange()"
+               class="px-3 py-2 rounded-xl bg-gray-50 border border-gray-200 text-xs font-medium text-gray-700 outline-none focus:border-emerald-500" title="To date" />
+        @if (!isCurrentMonthFilter()) {
+          <button type="button" (click)="resetToCurrentMonth()"
+                  class="px-3 py-2 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-[11px] font-bold whitespace-nowrap">
+            This Month
+          </button>
+        }
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border"
+              [class.bg-emerald-50]="isCurrentMonthFilter()"
+              [class.text-emerald-700]="isCurrentMonthFilter()"
+              [class.border-emerald-200]="isCurrentMonthFilter()"
+              [class.bg-blue-50]="!isCurrentMonthFilter()"
+              [class.text-blue-700]="!isCurrentMonthFilter()"
+              [class.border-blue-200]="!isCurrentMonthFilter()">
+          {{ isCurrentMonthFilter() ? 'Current month' : 'Custom date range' }}
+        </span>
+      </div>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="py-16 text-center text-gray-500 text-sm">Loading jobs...</div>
+  } @else if (!jobCards().length) {
+    <div class="py-16 text-center text-gray-500 text-sm rounded-2xl bg-white border border-gray-200 shadow-sm rounded-2xl">
+      {{ tabConfig(activeTab())?.emptyMessage }}
+    </div>
+  } @else {
+    <div class="overflow-x-auto bg-white rounded-2xl border border-gray-200 shadow-sm">
+      <table class="w-full text-left text-sm whitespace-nowrap">
+        <thead class="bg-gray-50 text-gray-500 font-medium border-b border-gray-200 text-xs uppercase tracking-wider">
+          <tr>
+            <th class="px-6 py-4">Job Card</th>
+            <th class="px-6 py-4">Customer</th>
+            <th class="px-6 py-4">Material / Thk</th>
+            <th class="px-6 py-4">Quantity</th>
+            <th class="px-6 py-4">Machine & Operator</th>
+            <th class="px-6 py-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          @for (job of jobCards(); track job.id) {
+            <tr class="hover:bg-gray-50 transition-colors">
+              <td class="px-6 py-4 align-middle">
+                <div class="flex flex-col gap-1 items-start">
+                  <a [routerLink]="['/job-cards', job.id]" class="font-bold text-emerald-600 hover:text-emerald-700 hover:underline">{{ job.job_number }}</a>
+                  <div class="flex items-center gap-1.5">
+                    @if (activeTab() === 'passed') {
+                      <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded border bg-emerald-500/10 border-emerald-500/20 text-emerald-600 truncate max-w-[120px]" [title]="passedStatusLabel(job)">Passed: {{ passedStatusLabel(job) }}</span>
+                    }
+                    @if (activeTab() === 'rejected') {
+                      <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded border bg-rose-500/10 border-rose-500/20 text-rose-600 truncate max-w-[150px]" [title]="rejectReasonLabel(job)">{{ job.is_qc_blocked ? 'Blocked' : 'Rejected' }}: {{ rejectReasonLabel(job) }}</span>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td class="px-6 py-4 align-middle text-gray-900 font-medium">{{ customerLabel(job) | customerName }}</td>
+              <td class="px-6 py-4 align-middle">
+                <div class="flex flex-col">
+                  <span class="font-medium text-gray-900">{{ job.material_name }}</span>
+                  <span class="text-[11px] text-gray-500">{{ job.thickness_mm }}mm • {{ job.gas_type || 'N/A' }}</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 align-middle text-gray-900 font-medium">{{ job.job_qty || 0 }}</td>
+              <td class="px-6 py-4 align-middle">
+                <div class="flex flex-col">
+                  <span class="font-medium text-gray-900">{{ machineDisplayName(job) }}</span>
+                  <span class="text-[11px] text-gray-500">{{ cuttingOperatorName(job) }}</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 align-middle text-right">
+                <div class="flex items-center justify-end gap-2">
+                  @if (activeTab() === 'pending' && canManage()) {
+                    <button type="button" (click)="openInspectionMenu(job)"
+                            class="px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-all shadow-sm">
+                      Start Inspection
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between pt-4 pb-2 text-xs text-gray-500 border-t border-gray-100 mt-4 gap-4">
+      <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+        <div class="flex items-center gap-2">
+          <span>Items per page:</span>
+          <select [ngModel]="limit()" (ngModelChange)="onLimitChange($event)"
+                  class="px-2 py-1.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-white transition-colors text-xs font-medium text-gray-700 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer">
+            @for (opt of limitOptions; track opt) {
+              <option [value]="opt">{{ opt }}</option>
+            }
+          </select>
+        </div>
+        <span class="font-medium text-gray-600 hidden sm:inline">
+          Showing {{ total() === 0 ? 0 : (page() - 1) * limit() + 1 }} - {{ Math.min(page() * limit(), total()) }} of {{ total() }}
+        </span>
+        <!-- Mobile only showing -->
+        <span class="font-medium text-gray-600 sm:hidden">
+          {{ total() === 0 ? 0 : (page() - 1) * limit() + 1 }}-{{ Math.min(page() * limit(), total()) }} / {{ total() }}
+        </span>
+      </div>
+      
+      <div class="flex items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-end bg-gray-50/50 p-1 rounded-xl border border-gray-100">
+        <button type="button" [disabled]="page() <= 1 || loading()" (click)="goToPage(1)" title="First Page"
+                class="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-white hover:shadow-sm disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all">
+          <span class="material-symbols-outlined text-[18px]">keyboard_double_arrow_left</span>
+        </button>
+        <button type="button" [disabled]="page() <= 1 || loading()" (click)="goToPage(page() - 1)" title="Previous Page"
+                class="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-white hover:shadow-sm disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all">
+          <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+        </button>
+        
+        <div class="flex items-center justify-center px-2 min-w-[3rem] font-semibold text-gray-700">
+          {{ page() }} / {{ totalPages() || 1 }}
+        </div>
+        
+        <button type="button" [disabled]="page() >= totalPages() || loading()" (click)="goToPage(page() + 1)" title="Next Page"
+                class="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-white hover:shadow-sm disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all">
+          <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+        </button>
+        <button type="button" [disabled]="page() >= totalPages() || loading()" (click)="goToPage(totalPages())" title="Last Page"
+                class="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-white hover:shadow-sm disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all">
+          <span class="material-symbols-outlined text-[18px]">keyboard_double_arrow_right</span>
+        </button>
+      </div>
+    </div>
+  }
+</div>
+
+@if (showInspectionMenu()) {
+  <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" (click)="closeInspectionMenu()">
+    <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl p-6 space-y-5" (click)="$event.stopPropagation()">
+      <div>
+        <h3 class="text-lg font-bold text-gray-900">Start Inspection</h3>
+        <p class="text-xs text-gray-500 mt-1">
+          Job {{ selectedJob()?.job_number }} —
+          @if (hasRemainingQualityReport()) {
+            first quality report is done. Create a remaining QC report (pass combines, reject needs admin approval again).
+          } @else {
+            choose one or both reports (both are optional).
+          }
+        </p>
+      </div>
+
+      @if (menuLoading()) {
+        <div class="py-6 text-center text-sm text-gray-500">Loading...</div>
+      } @else {
+        <div class="space-y-3">
+          @if (hasPreviousQualityReport() && hasRemainingQualityReport()) {
+            <button type="button" (click)="startPreviousQualityReport()"
+                    class="w-full flex items-center justify-between gap-3 p-4 rounded-xl border-2 border-gray-200 hover:border-emerald-500 hover:bg-emerald-50/50 transition-all text-left group">
+              <div>
+                <div class="font-bold text-gray-900 group-hover:text-emerald-700">Previous Cutting Quality Report</div>
+                <div class="text-xs text-gray-500 mt-0.5">First QC round — view only</div>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-emerald-100 text-emerald-700">Done</span>
+            </button>
+            <button type="button" (click)="startRemainingQualityReport()"
+                    class="w-full flex items-center justify-between gap-3 p-4 rounded-xl border-2 border-amber-300 hover:border-amber-500 hover:bg-amber-50/50 transition-all text-left group">
+              <div>
+                <div class="font-bold text-gray-900 group-hover:text-amber-800">Create Remaining QC Report</div>
+                <div class="text-xs text-gray-500 mt-0.5">New report for remaining qty. Pass combines; reject repeats admin approval.</div>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-amber-100 text-amber-800">Pending</span>
+            </button>
+          } @else {
+            <button type="button" (click)="startQualityCheck()"
+                    class="w-full flex items-center justify-between gap-3 p-4 rounded-xl border-2 border-gray-200 hover:border-emerald-500 hover:bg-emerald-50/50 transition-all text-left group">
+              <div>
+                <div class="font-bold text-gray-900 group-hover:text-emerald-700">Cutting Quality Report</div>
+                <div class="text-xs text-gray-500 mt-0.5">Verify job qty, material, thickness & actual qty</div>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 text-[10px] font-bold uppercase rounded"
+                    [ngClass]="qcStateClass(qualityCheckState())">
+                {{ qcStateLabel(qualityCheckState()) }}
+              </span>
+            </button>
+          }
+
+          <button type="button" (click)="startCuttingInspection()"
+                  class="w-full flex items-center justify-between gap-3 p-4 rounded-xl border-2 border-gray-200 hover:border-sky-500 hover:bg-sky-50/50 transition-all text-left group">
+            <div>
+              <div class="font-bold text-gray-900 group-hover:text-sky-700">Cutting Inspection Report</div>
+              <div class="text-xs text-gray-500 mt-0.5">Dimensional & visual inspection form</div>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 text-[10px] font-bold uppercase rounded"
+                  [ngClass]="qcStateClass(cuttingInspectionState())">
+              {{ qcStateLabel(cuttingInspectionState()) }}
+            </span>
+          </button>
+        </div>
+      }
+
+      <button type="button" (click)="closeInspectionMenu()"
+              class="w-full py-2.5 rounded-xl border border-gray-200 hover:bg-gray-100 text-sm font-semibold text-gray-700">
+        Cancel
+      </button>
+    </div>
+  </div>
+}

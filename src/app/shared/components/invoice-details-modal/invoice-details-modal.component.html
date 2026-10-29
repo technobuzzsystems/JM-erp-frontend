@@ -1,0 +1,149 @@
+<div class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+  <div class="w-full max-w-5xl bg-gray-100 border border-gray-300 shadow-2xl rounded-2xl flex flex-col max-h-[95vh] min-h-0 overflow-hidden">
+    
+    <!-- Top Header -->
+    <div class="bg-white px-5 py-4 border-b border-gray-200 flex items-center justify-between shrink-0">
+      <h3 class="font-bold text-lg text-gray-900">Invoice Details</h3>
+      <div class="flex items-center gap-2">
+        <button type="button"
+                (click)="printInvoice()"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+          </svg>
+          <span>Print</span>
+        </button>
+        <button type="button"
+                (click)="onClose()"
+                class="text-gray-400 hover:text-gray-800 p-2 rounded-lg hover:bg-gray-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-col lg:flex-row flex-1 min-h-0 overflow-hidden">
+      <!-- Left: Invoice Preview -->
+      <div class="flex-1 overflow-y-auto bg-gray-100 p-4 custom-scrollbar relative flex justify-center">
+        @if (loading()) {
+          <div class="absolute inset-0 flex items-center justify-center bg-gray-100/80 z-10">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div>
+          </div>
+        }
+        @if (invoice(); as inv) {
+          <div class="w-full origin-top transform scale-[0.85] sm:scale-90 md:scale-95 lg:scale-100 pb-20">
+            <div id="invoice-print-section" class="bg-white">
+              <app-invoice-print [invoice]="inv" [isDraft]="false"></app-invoice-print>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Right: Payment Panel -->
+      <div class="w-full lg:w-[350px] bg-white border-l border-gray-200 flex flex-col shrink-0">
+        <div class="p-5 border-b border-gray-200 bg-gray-50/50">
+          <h4 class="font-bold text-gray-900">Invoice Information</h4>
+          <div class="mt-2 text-sm space-y-1">
+            <p class="flex justify-between py-1 text-gray-600">
+              <span>Invoice No:</span>
+              <span class="font-semibold text-gray-900">{{ invoice()?.invoice_number }}</span>
+            </p>
+            <p class="flex justify-between py-1 text-gray-600">
+              <span>Customer:</span>
+              <span class="font-semibold text-gray-900 text-right truncate ml-3">{{ (invoice()?.customer?.company_name || 'N/A') | customerName }}</span>
+            </p>
+            <p class="flex justify-between py-1 text-gray-600">
+              <span>Invoice Date:</span>
+              <span class="font-semibold text-gray-900">{{ invoice()?.invoice_date | date:'dd MMM yyyy' }}</span>
+            </p>
+            <p class="flex justify-between py-1 text-gray-600">
+              <span>Due Date:</span>
+              <span class="font-semibold text-gray-900">{{ invoice()?.due_date | date:'dd MMM yyyy' }}</span>
+            </p>
+            <p class="flex justify-between py-1 text-gray-600">
+              <span>Total Amount:</span>
+              <span class="font-semibold text-gray-900">₹{{ (invoice()?.total_amount || 0) | number:'1.2-2' }}</span>
+            </p>
+            <p class="flex justify-between py-1 text-gray-600">
+              <span>Status:</span>
+              <span class="px-2 py-0.5 text-xs font-bold rounded"
+                    [ngClass]="{
+                      'bg-emerald-100 text-emerald-700': invoice()?.status === 'Paid',
+                      'bg-amber-100 text-amber-700': invoice()?.status === 'Partially Paid',
+                      'bg-rose-100 text-rose-700': invoice()?.status === 'Unpaid'
+                    }">{{ invoice()?.status }}</span>
+            </p>
+          </div>
+        </div>
+
+        @if ((invoice()?.jobCards?.length || 0) > 0) {
+          <div class="px-5 py-3 border-b border-gray-200">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="font-bold text-gray-900 text-sm">Included Job Cards</h4>
+              <span class="text-[11px] text-gray-500">Total: {{ invoice()?.job_card_count || invoice()?.jobCards?.length }}</span>
+            </div>
+            <div class="space-y-1.5 max-h-40 overflow-y-auto">
+              @for (job of invoice()?.jobCards || []; track job.id) {
+                <a [routerLink]="['/production/job-cards', job.id, 'view']"
+                   (click)="onClose()"
+                   class="flex items-center justify-between text-xs rounded-lg border border-gray-100 px-2.5 py-1.5 hover:bg-emerald-50 hover:border-emerald-100">
+                  <span class="font-semibold text-emerald-700">{{ job.job_number }}</span>
+                  <span class="text-gray-700">₹{{ (job.subtotal || 0) | number:'1.2-2' }}</span>
+                </a>
+              }
+            </div>
+          </div>
+        }
+        
+        <div class="p-5 flex-1 overflow-y-auto custom-scrollbar">
+          @if (invoice()?.status !== 'Paid') {
+            <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              Record Payment
+            </h4>
+            <form (ngSubmit)="submitPayment()" class="space-y-4 text-sm">
+              <div>
+                <label class="block text-gray-600 mb-1.5 font-medium">Amount (₹)</label>
+                <input type="number" [(ngModel)]="paymentAmount" name="paymentAmount" required min="0.01" step="0.01"
+                       class="w-full p-2.5 rounded-xl bg-white border border-gray-300 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all">
+              </div>
+              <div>
+                <label class="block text-gray-600 mb-1.5 font-medium">Payment Mode</label>
+                <select [(ngModel)]="paymentMode" name="paymentMode" class="w-full p-2.5 rounded-xl bg-white border border-gray-300 outline-none focus:border-emerald-500">
+                  <option value="Cash">Cash</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Cheque">Cheque</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-gray-600 mb-1.5 font-medium">Reference Number (Optional)</label>
+                <input type="text" [(ngModel)]="paymentReference" name="paymentReference" placeholder="e.g. UTR / Cheque No"
+                       class="w-full p-2.5 rounded-xl bg-white border border-gray-300 outline-none focus:border-emerald-500">
+              </div>
+              
+              <button type="submit" [disabled]="paymentSubmitting() || !paymentAmount"
+                      class="w-full py-3 mt-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl font-bold shadow-sm transition-all flex items-center justify-center gap-2">
+                @if (paymentSubmitting()) {
+                  <span class="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin"></span>
+                }
+                Confirm Payment
+              </button>
+            </form>
+          } @else {
+            <div class="text-center py-8">
+              <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+              </div>
+              <h4 class="font-bold text-gray-900 text-lg">Fully Paid</h4>
+              <p class="text-gray-500 text-sm mt-1">No further payments required.</p>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

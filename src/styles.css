@@ -1,0 +1,558 @@
+@import '@angular/material/prebuilt-themes/azure-blue.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom Design System Tokens */
+:root {
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --glass-bg-light: rgba(255, 255, 255, 0.45);
+  --glass-bg-dark: rgba(15, 23, 42, 0.6);
+  --glass-border-light: rgba(255, 255, 255, 0.25);
+  --glass-border-dark: rgba(255, 255, 255, 0.08);
+}
+
+body {
+  font-family: var(--font-sans);
+  margin: 0;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Prevent background scrolling when modals or overlays are open */
+body:has(.fixed.inset-0) {
+  overflow: hidden;
+}
+
+/*
+ * The app header is z-80 and the shell clips overflow. Full-screen overlays
+ * inside routed pages (z-50/z-60) were painting under the header and getting
+ * cropped. Lift stacking and clipping while any page overlay is open.
+ */
+body:has(app-layout main .fixed.inset-0) app-layout > div,
+body:has(.inquiry-quotation-overlay) app-layout > div {
+  overflow: visible !important;
+}
+
+body:has(app-layout main .fixed.inset-0) app-layout main,
+body:has(.inquiry-quotation-overlay) app-layout main {
+  overflow: visible !important;
+}
+
+app-layout main .fixed.inset-0 {
+  z-index: 100 !important;
+}
+
+app-layout main .inquiry-quotation-overlay {
+  z-index: 110 !important;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Premium SaaS Enterprise utility */
+.glass-panel {
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  transition: box-shadow 0.2s ease-in-out, border-color 0.2s ease-in-out;
+}
+
+.dark .glass-panel {
+  background: #1E293B;
+  border: 1px solid #334155;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.3);
+  border-radius: 4px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(75, 85, 99, 0.4);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.5);
+}
+
+/* Print Utilities for Job Cards and Reports */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 6mm;
+  }
+
+  html,
+  body {
+    background: white !important;
+    color: black !important;
+    font-size: 11pt;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Specific Print Rules for PO Modal */
+  body:has(#printable-po) * {
+    visibility: hidden;
+  }
+  
+  body:has(#printable-po) #printable-po,
+  body:has(#printable-po) #printable-po * {
+    visibility: visible;
+  }
+  
+  body:has(#printable-po) #printable-po {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+  
+  body:has(#printable-po) #printable-po > div {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+
+  /* Inquiry quotation: print only the document, never the app chrome / estimator */
+  body:has(#printableQuotation) * {
+    visibility: hidden !important;
+  }
+
+  body:has(#printableQuotation) #printableQuotation,
+  body:has(#printableQuotation) #printableQuotation * {
+    visibility: visible !important;
+  }
+
+  body:has(#printableQuotation) .inquiry-quotation-overlay,
+  body:has(#printableQuotation) .inquiry-quotation-overlay > div {
+    visibility: visible !important;
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+
+  body:has(#printableQuotation) #printableQuotation {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  /* Hide app shell: sidebar, header, mobile backdrop */
+  app-layout aside,
+  app-layout .app-header,
+  app-layout .sidebar-backdrop {
+    display: none !important;
+  }
+
+  app-layout > div {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+
+  app-layout > div > .flex-1 {
+    padding-left: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  app-layout main {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 4mm !important;
+    border: 1px solid #000 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Tax invoice: fill the A4 sheet instead of shrinking to content. */
+  .print-container.invoice-sheet {
+    display: grid !important;
+    grid-template-rows: auto 1fr auto;
+    box-sizing: border-box !important;
+    min-height: calc(297mm - 16mm) !important;
+    height: calc(297mm - 16mm) !important;
+    padding: 0 !important;
+    border: none !important;
+    page-break-inside: auto;
+    break-inside: auto;
+  }
+
+  .print-container.invoice-sheet .invoice-items-section {
+    display: flex !important;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .print-container.invoice-sheet .invoice-fill {
+    flex: 1 1 auto;
+    min-height: 60mm;
+    border-left: 1px solid #000;
+    border-right: 1px solid #000;
+  }
+
+  /* Force clean monochrome printing for table borders */
+  table {
+    border-collapse: collapse !important;
+  }
+
+  th,
+  td {
+    border: 1px solid #000 !important;
+    padding: 3px 6px !important;
+    color: #000 !important;
+  }
+}
+
+/* ERP form controls — modern SaaS theme */
+@layer components {
+  .erp-label {
+    @apply block text-sm font-semibold text-gray-700 mb-1.5;
+  }
+
+  .erp-input, .erp-select, .erp-textarea {
+    @apply block w-full px-3.5 py-2.5 rounded-[10px] border border-gray-300 bg-white text-gray-900 text-[15px] focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 hover:border-gray-400 transition-all shadow-sm placeholder:text-gray-400;
+  }
+
+  .erp-textarea {
+    @apply resize-y min-h-[100px];
+  }
+
+  .dark .erp-input, .dark .erp-select, .dark .erp-textarea {
+    @apply bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500 hover:border-slate-600 focus:border-primary-500 focus:ring-primary-500/20;
+  }
+
+  .erp-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-primary-600 text-white font-semibold text-[14px] hover:bg-primary-700 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed border border-transparent;
+  }
+
+  .erp-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-white text-gray-700 font-semibold text-[14px] hover:bg-gray-50 border border-gray-300 hover:border-gray-400 hover:shadow-sm active:bg-gray-100 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .erp-btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-transparent text-gray-600 font-semibold text-[14px] hover:bg-gray-100 hover:text-gray-900 active:bg-gray-200 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed border border-transparent;
+  }
+
+  .erp-back-link {
+    @apply inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-primary-600 transition-colors;
+  }
+
+  .erp-action-btn {
+    @apply px-2.5 py-1.5 rounded-lg text-[12px] font-semibold transition-all whitespace-nowrap;
+  }
+}
+
+/* Angular Material — dark mode overrides for ERP dashboard */
+.dark {
+  color-scheme: dark;
+
+  --mat-table-background-color: transparent;
+  --mat-table-row-item-label-text-color: #e2e8f0;
+  --mat-table-row-item-outline-color: rgba(255, 255, 255, 0.08);
+  --mat-table-header-headline-color: #94a3b8;
+  --mat-sort-arrow-color: #94a3b8;
+
+  --mat-paginator-container-text-color: #94a3b8;
+  --mat-paginator-container-background-color: transparent;
+  --mat-paginator-enabled-icon-color: #94a3b8;
+  --mat-paginator-disabled-icon-color: #475569;
+  --mat-paginator-enabled-select-trigger-text-color: #e2e8f0;
+
+  --mdc-outlined-text-field-label-text-color: #94a3b8;
+  --mdc-outlined-text-field-input-text-color: #f1f5f9;
+  --mdc-outlined-text-field-input-text-placeholder-color: #64748b;
+  --mdc-outlined-text-field-outline-color: rgba(255, 255, 255, 0.12);
+  --mdc-outlined-text-field-hover-outline-color: rgba(16, 185, 129, 0.45);
+  --mdc-outlined-text-field-focus-outline-color: #10b981;
+  --mdc-outlined-text-field-focus-label-text-color: #34d399;
+  --mdc-outlined-text-field-caret-color: #34d399;
+
+  --mat-select-enabled-trigger-text-color: #f1f5f9;
+  --mat-select-enabled-arrow-color: #94a3b8;
+  --mat-select-panel-background-color: #1e293b;
+
+  --mdc-icon-button-icon-color: #cbd5e1;
+
+  --mat-menu-container-color: #1e293b;
+  --mat-menu-item-label-text-color: #e2e8f0;
+  --mat-menu-item-icon-color: #94a3b8;
+  --mat-menu-item-hover-state-layer-color: rgba(255, 255, 255, 0.06);
+
+  --mat-dialog-container-color: #1e293b;
+  --mat-dialog-headline-color: #f1f5f9;
+  --mat-dialog-subhead-color: #94a3b8;
+  --mat-dialog-supporting-text-color: #94a3b8;
+}
+
+.dark .mat-mdc-table .mat-mdc-header-cell {
+  color: #94a3b8 !important;
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dark .mat-mdc-table .mat-mdc-cell {
+  color: #e2e8f0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.dark .mat-mdc-table .mat-mdc-row:hover {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+.dark .mat-mdc-paginator,
+.dark .mat-mdc-paginator .mat-mdc-select-value,
+.dark .mat-mdc-paginator .mat-mdc-select-arrow {
+  color: #94a3b8 !important;
+}
+
+.dark .mat-mdc-select-panel {
+  background: #1e293b !important;
+}
+
+.dark .mat-mdc-option {
+  color: #e2e8f0 !important;
+}
+
+.dark .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+  background: rgba(16, 185, 129, 0.15) !important;
+}
+
+/* Customer autocomplete overlay (CDK panel lives outside the component) */
+.customer-ac-panel.mat-mdc-autocomplete-panel {
+  padding: 6px !important;
+  margin-top: 6px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px !important;
+  background: #ffffff;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+}
+
+.customer-ac-panel .mat-mdc-option {
+  min-height: 62px;
+  height: auto;
+  margin: 2px 0;
+  padding: 0 8px !important;
+  border-radius: 10px;
+  line-height: 1.3;
+}
+
+.customer-ac-panel .mat-mdc-option .mdc-list-item__primary-text {
+  display: flex !important;
+  width: 100%;
+  white-space: normal;
+}
+
+.customer-ac-panel .mat-mdc-option:hover:not(.mdc-list-item--disabled),
+.customer-ac-panel .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled),
+.customer-ac-panel .mat-mdc-option.mat-mdc-option-active:not(.mdc-list-item--disabled) {
+  background: #ecfdf5 !important;
+}
+
+.customer-ac-panel .mat-mdc-option.mdc-list-item--disabled {
+  opacity: 1;
+  pointer-events: none;
+}
+
+.customer-ac-panel .customer-ac-empty {
+  min-height: 48px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.cust-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 4px;
+}
+
+.cust-row-blocked {
+  opacity: 0.72;
+}
+
+.cust-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.cust-avatar[data-tone="teal"] { background: #f0fdfa; color: #0f766e; }
+.cust-avatar[data-tone="sky"] { background: #f0f9ff; color: #0369a1; }
+.cust-avatar[data-tone="violet"] { background: #f5f3ff; color: #6d28d9; }
+.cust-avatar[data-tone="rose"] { background: #fff1f2; color: #be123c; }
+.cust-avatar[data-tone="amber"] { background: #fffbeb; color: #b45309; }
+.cust-avatar[data-tone="emerald"] { background: #ecfdf5; color: #047857; }
+
+.cust-row-blocked .cust-avatar {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.cust-meta {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cust-name {
+  overflow: hidden;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cust-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cust-code {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.cust-mobile {
+  color: #94a3b8;
+}
+
+.cust-blocked {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dark .mat-mdc-dialog-container .mat-mdc-dialog-title {
+  color: #f1f5f9 !important;
+}
+
+.dark .mat-mdc-dialog-container .mat-mdc-dialog-content {
+  color: #94a3b8 !important;
+}
+
+.app-confirm-dialog-backdrop {
+  background: rgba(15, 23, 42, 0.55) !important;
+  backdrop-filter: blur(10px);
+}
+
+.cdk-overlay-pane:has(app-confirm-dialog),
+.app-confirm-dialog-panel {
+  border-radius: 1.5rem !important;
+}
+
+.cdk-overlay-pane:has(app-confirm-dialog) .mat-mdc-dialog-container,
+.cdk-overlay-pane:has(app-confirm-dialog) .mdc-dialog__container,
+.cdk-overlay-pane:has(app-confirm-dialog) .mat-mdc-dialog-surface,
+.app-confirm-dialog-panel .mat-mdc-dialog-container,
+.app-confirm-dialog-panel .mdc-dialog__container,
+.app-confirm-dialog-panel .mat-mdc-dialog-surface {
+  padding: 0 !important;
+  overflow: hidden !important;
+  border-radius: 1.5rem !important;
+  background: #fff !important;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35) !important;
+}
+

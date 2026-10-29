@@ -1,0 +1,189 @@
+<div class="bqc-page print:hidden">
+  <header class="bqc-page-header">
+    <button type="button" (click)="backToList()" class="bqc-back-btn" aria-label="Back">
+      <lucide-angular [img]="ArrowLeftIcon" size="20"></lucide-angular>
+    </button>
+    <div class="bqc-header-copy">
+      <p class="bqc-eyebrow">Production QC</p>
+      <h1 class="bqc-page-title">Bending Quality Report</h1>
+      <p class="bqc-page-subtitle">Job Card #{{ jobCard()?.job_number || '...' }}</p>
+    </div>
+    <div class="bqc-status-pill"
+         [class.bqc-status-pill--done]="displayBadge() === 'COMPLETED'"
+         [class.bqc-status-pill--blocked]="displayBadge() === 'BLOCKED'"
+         [class.bqc-status-pill--pending]="displayBadge() === 'PENDING'">
+      {{ displayBadge() }}
+    </div>
+  </header>
+</div>
+
+@if (loading()) {
+  <div class="flex items-center justify-center py-20 print:hidden">
+    <div class="animate-spin rounded-full h-9 w-9 border-2 border-emerald-600 border-t-transparent"></div>
+  </div>
+} @else {
+  <div class="bqc-report-wrap">
+    @if (hasPriorQualityCheck()) {
+      <app-bending-quality-check-report
+        [isEmbedded]="true"
+        [jobCardId]="jobCardId()">
+      </app-bending-quality-check-report>
+    }
+
+    @if (showFirstInspectionForm() || showRemainingForm()) {
+      <article class="bqc-report" [class.bqc-report--remaining]="showRemainingForm()">
+        @if (showFirstInspectionForm()) {
+          <header class="bqc-report-header">
+            <div class="bqc-report-brand">
+              <span class="bqc-report-brand-name">HINDUSTAN LASER</span>
+              <span class="bqc-report-brand-sub">Production Quality Control</span>
+            </div>
+            <div class="bqc-report-title-block">
+              <h2 class="bqc-report-title">Bending Quality Report</h2>
+              <span class="bqc-report-badge">{{ jobCard()?.job_number }}</span>
+            </div>
+          </header>
+
+          <section class="bqc-section">
+            <div class="bqc-section-head">
+              <lucide-angular [img]="ClipboardCheckIcon" size="16"></lucide-angular>
+              <span>Job Identification</span>
+            </div>
+            <div class="bqc-info-grid bqc-info-grid--3">
+              <div class="bqc-info-cell">
+                <span class="bqc-label">Job Card No.</span>
+                <span class="bqc-value">{{ jobCard()?.job_number }}</span>
+              </div>
+              <div class="bqc-info-cell">
+                <span class="bqc-label">Customer</span>
+                <span class="bqc-value">{{ (jobCard()?.customer?.company_name || jobCard()?.customer?.name || 'N/A') | customerName }}</span>
+              </div>
+              <div class="bqc-info-cell">
+                <span class="bqc-label">Material / Thk</span>
+                <span class="bqc-value">{{ jobCard()?.material_name }} · {{ jobCard()?.thickness_mm }} mm</span>
+              </div>
+            </div>
+          </section>
+        }
+
+        <section class="bqc-section">
+          <div class="bqc-section-head">
+            <lucide-angular [img]="RepeatIcon" size="16"></lucide-angular>
+            <span>{{ showRemainingForm() ? 'Remaining Stroke QC' : 'Stroke Verification' }}</span>
+          </div>
+
+          @if (showRemainingForm()) {
+            <div class="bqc-info-grid bqc-info-grid--3" style="margin-bottom: 1rem;">
+              <div class="bqc-info-cell">
+                <span class="bqc-label">Previous good</span>
+                <span class="bqc-value">{{ previousInspectedStrokes() ?? 0 }} strokes</span>
+              </div>
+              <div class="bqc-info-cell">
+                <span class="bqc-label">Remaining to QC</span>
+                <span class="bqc-value">{{ remainingStrokes() }} strokes</span>
+              </div>
+              <div class="bqc-info-cell">
+                <span class="bqc-label">If remaining pass</span>
+                <span class="bqc-value">{{ jobStrokes() }} of {{ jobStrokes() }} combined</span>
+              </div>
+            </div>
+          }
+
+          <div class="bqc-qty-panel" [class.bqc-qty-panel--mismatch]="strokeMismatch()">
+            <div class="bqc-qty-box">
+              <span class="bqc-qty-label">{{ showRemainingForm() ? 'Remaining Strokes' : 'Job Strokes' }}</span>
+              <span class="bqc-qty-number">{{ expectedStrokes() }}</span>
+              <span class="bqc-qty-note">{{ showRemainingForm() ? 'This QC round only' : 'From job card' }}</span>
+            </div>
+            <div class="bqc-qty-arrow" aria-hidden="true">→</div>
+            <div class="bqc-qty-box bqc-qty-box--actual">
+              <span class="bqc-qty-label">
+                Actual Strokes <span class="bqc-required">*</span>
+              </span>
+              <input type="number" min="0" [ngModel]="actualStrokes()"
+                     (ngModelChange)="actualStrokes.set($event === '' || $event === null ? null : +$event)"
+                     (wheel)="$event.preventDefault()"
+                     class="bqc-qty-input" placeholder="0">
+              <span class="bqc-qty-note">
+                @if (showRemainingForm()) {
+                  Enter {{ remainingStrokes() }} to pass remaining. Pass combines with previous good into {{ jobStrokes() }} of {{ jobStrokes() }} for the client.
+                } @else {
+                  As inspected
+                }
+              </span>
+            </div>
+          </div>
+
+          <div class="bqc-deviation-box" [class.bqc-deviation-box--plain]="!strokeMismatch()">
+            <label class="bqc-field-label">
+              Remark @if (strokeMismatch()) { <span class="bqc-required">*</span> }
+            </label>
+            @if (strokeMismatch()) {
+              <p class="bqc-qty-note" style="margin-bottom: 0.5rem;">
+                Differs from {{ showRemainingForm() ? 'remaining ' + remainingStrokes() + ' strokes' : 'job card strokes' }}. Job will be blocked until Admin activates it.
+              </p>
+            } @else if (showRemainingForm()) {
+              <p class="bqc-qty-note" style="margin-bottom: 0.5rem;">
+                Optional note for this remaining round. Required only if remaining is rejected.
+              </p>
+            }
+            <textarea [ngModel]="deviationReason()" (ngModelChange)="deviationReason.set($event)" rows="3"
+                      class="bqc-textarea"
+                      [placeholder]="showRemainingForm() ? 'Required if remaining is rejected...' : 'Explain why actual strokes differ from job strokes...'"></textarea>
+          </div>
+        </section>
+
+        @if (showFirstInspectionForm()) {
+          <footer class="bqc-report-footer">
+            <div class="bqc-sign-block">
+              <span class="bqc-label">Inspected By</span>
+              <span class="bqc-sign-line">{{ inspectedByName() }}</span>
+            </div>
+            <div class="bqc-sign-block">
+              <span class="bqc-label">Date</span>
+              <span class="bqc-sign-line">{{ reportDate() | date:'dd MMM yyyy, h:mm a' }}</span>
+            </div>
+            <div class="bqc-status-pill bqc-status-pill--pending">Draft</div>
+          </footer>
+        }
+      </article>
+    }
+
+    @if (jobCard()?.is_qc_blocked) {
+      <div class="bqc-deviation-box" style="margin-top: 1rem;">
+        <p class="bqc-field-label">Job blocked — awaiting Admin activation</p>
+        <p class="bqc-deviation-text">{{ jobCard()?.qc_block_reason || deviationReason() || '—' }}</p>
+        @if (remainingStrokes() > 0) {
+          <p class="bqc-qty-note" style="margin-top: 0.5rem;">
+            Previous good {{ previousInspectedStrokes() ?? 0 }} strokes. Remaining {{ remainingStrokes() }} strokes will be QC’d after admin activates the job.
+          </p>
+        }
+      </div>
+    }
+  </div>
+}
+
+<div class="bqc-action-bar print:hidden">
+  <div class="bqc-action-inner">
+    <button type="button" (click)="backToList()" class="bqc-btn bqc-btn--ghost">Back to List</button>
+    <div class="bqc-action-group">
+      @if (showRemainingForm()) {
+        <button type="button" (click)="rejectRemaining()" [disabled]="saving()" class="bqc-btn bqc-btn--ghost">
+          {{ saving() ? 'Saving...' : 'Reject Remaining' }}
+        </button>
+        <button type="button" (click)="passRemaining()" [disabled]="saving()" class="bqc-btn bqc-btn--primary">
+          {{ saving() ? 'Saving...' : 'Pass Remaining — Combine Report' }}
+        </button>
+      } @else if (showFirstInspectionForm()) {
+        <button type="button" (click)="submitQualityCheck()" [disabled]="saving()" class="bqc-btn bqc-btn--primary">
+          {{ saving() ? 'Saving...' : 'Complete Quality Check' }}
+        </button>
+      } @else if (completed()) {
+        <button type="button" (click)="printReport()" class="bqc-btn bqc-btn--ghost">Print Report</button>
+        <button type="button" (click)="openBendingInspection()" class="bqc-btn bqc-btn--secondary">
+          Bending Inspection Report
+        </button>
+      }
+    </div>
+  </div>
+</div>

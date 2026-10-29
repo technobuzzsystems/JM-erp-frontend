@@ -1,0 +1,174 @@
+<div class="charges-workflow space-y-6 pb-12">
+  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs text-amber-600 font-semibold uppercase tracking-wider mb-1">
+        <span class="material-symbols-outlined text-[16px]">payments</span>
+        <span>Production Workflow</span>
+      </div>
+      <h2 class="text-2xl font-bold text-gray-900 tracking-tight">Add Charges</h2>
+      <p class="text-sm text-gray-500 mt-1">
+        Click a job number to view files and set quantity × price before invoicing. Jobs with a PO skip this stage and go to invoicing.
+      </p>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="bg-white rounded-[12px] p-2.5 border border-amber-200 shadow-sm relative overflow-hidden group">
+      <div class="absolute -right-4 -top-4 w-12 h-12 bg-amber-500/10 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
+      <div class="flex justify-between items-center relative z-10">
+        <div>
+          <p class="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Pending Charges</p>
+          <h3 class="text-lg font-bold text-amber-600 leading-none">{{ total() }}</h3>
+        </div>
+        <span class="material-symbols-outlined text-amber-500 text-[20px]">payments</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search toolbar -->
+  <div class="bg-white p-3 rounded-[18px] border border-gray-200 shadow-sm">
+    <div class="relative group max-w-xl">
+      <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[16px] group-focus-within:text-amber-500 transition-colors">search</span>
+      <input type="text"
+             [(ngModel)]="searchQuery"
+             (ngModelChange)="onSearchChange()"
+             placeholder="Search job number, customer, material..."
+             class="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none transition-all text-xs font-medium text-gray-900 placeholder-gray-400" />
+    </div>
+  </div>
+
+  <!-- Job list table (same layout as Job Cards page) -->
+  <div class="bg-white border border-gray-200 rounded-[18px] shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-gray-50/50 border-b border-gray-200 text-[11px] font-semibold text-gray-800 uppercase tracking-wider">
+            <th class="py-2 px-3 whitespace-nowrap">Job Reference</th>
+            <th class="py-2 px-3 whitespace-nowrap">Customer</th>
+            <th class="py-2 px-3 whitespace-nowrap">Material / Thickness</th>
+            <th class="py-2 px-3 whitespace-nowrap">Machine & Operator</th>
+            <th class="py-2 px-3 whitespace-nowrap">Job Qty</th>
+            <th class="py-2 px-3 whitespace-nowrap">Status</th>
+            <th class="py-2 px-3 text-right whitespace-nowrap">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 text-sm">
+          @if (loading()) {
+            <tr>
+              <td colspan="7" class="px-6 py-16 text-center">
+                <span class="w-8 h-8 rounded-full border-4 border-gray-100 border-t-amber-500 animate-spin mb-3 inline-block"></span>
+                <span class="text-sm font-medium text-gray-500 uppercase tracking-widest block">Loading jobs...</span>
+              </td>
+            </tr>
+          } @else if (!jobCards().length) {
+            <tr>
+              <td colspan="7" class="px-6 py-16 text-center">
+                <span class="material-symbols-outlined text-5xl text-gray-300 mb-3 block">search_off</span>
+                <h3 class="text-base font-semibold text-gray-900 tracking-tight">No Jobs Waiting for Charges</h3>
+                <p class="text-sm font-medium text-gray-500 mt-1">Jobs appear here after bending QC is passed.</p>
+              </td>
+            </tr>
+          } @else {
+            @for (job of jobCards(); track job.id) {
+              <tr class="hover:bg-amber-50/30 transition-colors group">
+                <td class="py-2 px-3 align-middle">
+                  <button type="button" (click)="openMarkCharges(job)"
+                          class="text-sm font-medium text-gray-900 hover:text-amber-600 transition-colors tracking-tight text-left">
+                    {{ job.job_number }}
+                  </button>
+                </td>
+                <td class="py-2 px-3 align-middle">
+                  <span class="font-medium text-gray-900 truncate max-w-[200px] inline-block" [title]="customerLabel(job) | customerName">
+                    {{ customerLabel(job) | customerName }}
+                  </span>
+                </td>
+                <td class="py-2 px-3 align-middle">
+                  <div class="flex flex-col">
+                    <span class="font-medium text-gray-900">{{ job.material_name }}</span>
+                    <span class="text-[11px] text-gray-500">{{ job.thickness_mm }}mm • {{ job.gas_type || 'N/A' }}</span>
+                  </div>
+                </td>
+                <td class="py-2 px-3 align-middle">
+                  <div class="flex flex-col">
+                    <span class="font-medium text-gray-900">{{ machineDisplayName(job) }}</span>
+                    <span class="text-[11px] text-gray-500 truncate max-w-[150px]">{{ cuttingOperatorName(job) }}</span>
+                  </div>
+                </td>
+                <td class="py-2 px-3 align-middle">
+                  <span class="font-semibold text-gray-900">{{ job.job_qty ?? '—' }}</span>
+                </td>
+                <td class="py-2 px-3 align-middle">
+                  <span class="px-2 py-0.5 text-[10px] font-semibold uppercase rounded-full tracking-wider border whitespace-nowrap inline-block bg-amber-50 text-amber-700 border-amber-200">
+                    Charges
+                  </span>
+                </td>
+                <td class="py-2 px-3 align-middle text-right">
+                  <div class="flex items-center justify-end gap-1">
+                    <button type="button" (click)="openMarkCharges(job)" title="View job & add charges"
+                            class="flex items-center justify-center w-7 h-7 rounded-lg text-gray-400 hover:bg-amber-50 hover:text-amber-600 transition-colors">
+                      <span class="material-symbols-outlined text-[16px]">visibility</span>
+                    </button>
+                    @if (canManage()) {
+                      <button type="button" (click)="openMarkCharges(job)" title="Add charges"
+                              class="flex items-center justify-center w-7 h-7 rounded-lg text-gray-400 hover:bg-amber-50 hover:text-amber-600 transition-colors">
+                        <span class="material-symbols-outlined text-[16px]">payments</span>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (total() > 0) {
+        <div class="flex flex-col sm:flex-row items-center justify-between pt-4 pb-2 text-xs text-gray-500 border-t border-gray-100 mt-4 gap-4">
+      <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+        <div class="flex items-center gap-2">
+          <span>Items per page:</span>
+          <select [ngModel]="limit()" (ngModelChange)="onLimitChange($event)"
+                  class="px-2 py-1.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-white transition-colors text-xs font-medium text-gray-700 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer">
+            @for (opt of limitOptions; track opt) {
+              <option [value]="opt">{{ opt }}</option>
+            }
+          </select>
+        </div>
+        <span class="font-medium text-gray-600 hidden sm:inline">
+          Showing {{ total() === 0 ? 0 : (page() - 1) * limit() + 1 }} - {{ Math.min(page() * limit(), total()) }} of {{ total() }}
+        </span>
+        <!-- Mobile only showing -->
+        <span class="font-medium text-gray-600 sm:hidden">
+          {{ total() === 0 ? 0 : (page() - 1) * limit() + 1 }}-{{ Math.min(page() * limit(), total()) }} / {{ total() }}
+        </span>
+      </div>
+      
+      <div class="flex items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-end bg-gray-50/50 p-1 rounded-xl border border-gray-100">
+        <button type="button" [disabled]="page() <= 1 || loading()" (click)="goToPage(1)" title="First Page"
+                class="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-white hover:shadow-sm disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all">
+          <span class="material-symbols-outlined text-[18px]">keyboard_double_arrow_left</span>
+        </button>
+        <button type="button" [disabled]="page() <= 1 || loading()" (click)="goToPage(page() - 1)" title="Previous Page"
+                class="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-white hover:shadow-sm disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all">
+          <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+        </button>
+        
+        <div class="flex items-center justify-center px-2 min-w-[3rem] font-semibold text-gray-700">
+          {{ page() }} / {{ totalPages() || 1 }}
+        </div>
+        
+        <button type="button" [disabled]="page() >= totalPages() || loading()" (click)="goToPage(page() + 1)" title="Next Page"
+                class="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-white hover:shadow-sm disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all">
+          <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+        </button>
+        <button type="button" [disabled]="page() >= totalPages() || loading()" (click)="goToPage(totalPages())" title="Last Page"
+                class="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-white hover:shadow-sm disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all">
+          <span class="material-symbols-outlined text-[18px]">keyboard_double_arrow_right</span>
+        </button>
+      </div>
+    </div>
+  }
+</div>

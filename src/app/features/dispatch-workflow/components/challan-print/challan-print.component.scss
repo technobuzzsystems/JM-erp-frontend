@@ -1,0 +1,235 @@
+/* ================================================================
+   Delivery Challan - Exact A4 Template Match
+   ================================================================ */
+
+:host {
+  display: flex;
+  justify-content: center;
+  font-family: Arial, sans-serif;
+  color: #333;
+  font-size: 13px;
+}
+
+.challan-doc {
+  width: 210mm;
+  min-height: 297mm;
+  background: #fff;
+  border: 1px solid #333;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+}
+
+/* ===== HEADER ===== */
+.challan-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 15px;
+  border-bottom: 1px solid #333;
+}
+
+.company-block {
+  flex: 1;
+}
+
+.company-name {
+  font-size: 22px;
+  font-weight: normal;
+  color: #444;
+  margin-bottom: 6px;
+}
+
+.company-addr {
+  font-size: 12px;
+  color: #444;
+  line-height: 1.5;
+}
+
+.challan-title-block {
+  padding-top: 10px;
+  padding-right: 15px;
+}
+
+.challan-title {
+  font-size: 18px;
+  text-transform: uppercase;
+  color: #444;
+  white-space: nowrap;
+}
+
+/* ===== CUSTOMER + INFO TABLE ===== */
+.info-section {
+  display: flex;
+  border-bottom: 1px solid #333;
+}
+
+.customer-block {
+  flex: 1;
+  padding: 15px;
+  border-right: 1px solid #333;
+}
+
+.customer-ms-label {
+  font-size: 12px;
+  color: #333;
+  margin-bottom: 4px;
+}
+
+.customer-name {
+  font-size: 13px;
+  color: #333;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.customer-addr {
+  font-size: 13px;
+  color: #333;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.info-table-wrapper {
+  width: 280px;
+  min-width: 280px;
+}
+
+.info-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.info-table tbody tr {
+  border-bottom: 1px solid #333;
+}
+.info-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.info-label {
+  padding: 6px 8px;
+  border-right: 1px solid #333;
+  white-space: nowrap;
+  text-align: right;
+  width: 120px;
+  text-transform: uppercase;
+  color: #555;
+}
+
+.info-value {
+  padding: 6px 8px;
+  color: #333;
+}
+
+/* ===== ITEM TABLE ===== */
+.items-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.item-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  height: 100%;
+}
+
+.item-table thead tr {
+  border-bottom: 1px solid #333;
+}
+
+.item-table th, .item-table td {
+  padding: 8px 10px;
+  border-right: 1px solid #333;
+  vertical-align: top;
+}
+.item-table th:last-child, .item-table td:last-child {
+  border-right: none;
+}
+
+.item-table th {
+  font-weight: normal;
+  color: #444;
+  text-align: center;
+}
+
+.col-sr { width: 50px; text-align: center; }
+.col-desc { }
+.col-qty { width: 80px; text-align: center; }
+.col-price { width: 80px; text-align: center; }
+.col-amt { width: 100px; text-align: center; }
+
+.td-center { text-align: center; }
+.td-right { text-align: right; }
+
+.desc-main {
+  font-weight: normal;
+  margin-bottom: 4px;
+  line-height: 1.5;
+}
+
+.desc-sub {
+  font-size: 11px;
+  color: #555;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* Spacer row forces vertical lines down */
+.spacer-row td {
+  height: 100%; /* Important: takes remaining vertical space */
+  border-bottom: none !important;
+}
+
+/* ===== FOOTER ===== */
+.challan-footer {
+  border-top: 1px solid #333;
+}
+
+.footer-sig-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 25px 15px 5px;
+}
+
+.sig-left, .sig-right {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: #333;
+}
+
+.footer-thankyou {
+  text-align: center;
+  font-size: 12px;
+  padding: 8px;
+  border-top: 1px solid #333;
+  text-transform: uppercase;
+  color: #333;
+}
+
+/* ================================================================
+   PRINT STYLES
+   ================================================================ */
+@media print {
+  :host {
+    display: block;
+    width: 100%;
+  }
+
+  .challan-doc {
+    max-width: 100% !important;
+    width: 100% !important;
+    min-height: 100vh !important; /* Let print CSS handle height natively */
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid #000 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

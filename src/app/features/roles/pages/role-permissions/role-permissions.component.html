@@ -1,0 +1,227 @@
+<div class="role-permissions space-y-8 pb-32 max-w-[1440px] mx-auto">
+  
+  <!-- Premium Header -->
+  <header class="flex flex-col xl:flex-row xl:items-end justify-between gap-6 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+    <div class="space-y-3">
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-extrabold text-gray-900 tracking-tight">Manage Role Permissions</h1>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-emerald-100 text-emerald-700 border border-emerald-200 shadow-sm">
+          {{ roleCode() || roleName() }}
+        </span>
+      </div>
+      <p class="text-sm font-medium text-gray-500 max-w-xl leading-relaxed">
+        Assign module permissions for the selected role. Ensure users have only the access they need to perform their duties.
+      </p>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-center gap-4">
+      <div class="flex items-center gap-2 px-4 py-2 bg-gray-50 rounded-xl border border-gray-100 mr-2">
+        <span class="text-xl font-black text-gray-900 leading-none">{{ selectedCount() }}</span>
+        <span class="text-xs font-bold text-gray-400 uppercase tracking-widest">/ {{ totalCount() }} Selected</span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button type="button" class="erp-btn-outline h-11 px-5 flex items-center gap-2 rounded-xl text-sm font-bold text-gray-600 bg-transparent border border-gray-300 hover:bg-gray-50 hover:text-gray-900 transition-all" [disabled]="loading() || saving()" (click)="resetChanges()">
+          <svg lucideRotateCcw class="w-4 h-4"></svg>
+          Reset
+        </button>
+        <button type="button" class="erp-btn-primary h-11 px-6 flex items-center gap-2 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-600 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed" [disabled]="loading() || saving() || !hasUnsavedChanges()" (click)="saveChanges()">
+          @if (saving()) {
+            <mat-spinner diameter="18" color="accent" />
+            <span>Saving...</span>
+          } @else {
+            <svg lucideSave class="w-4 h-4"></svg>
+            <span>Save Changes</span>
+          }
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Module Filter / Progress -->
+  <section class="bg-white border border-gray-200 rounded-2xl shadow-sm p-3 mb-6 transition-all duration-200">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      
+      <!-- Search Input -->
+      <div class="relative flex-1">
+        <svg lucideSearch class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"></svg>
+        <input type="text" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" placeholder="Search permissions..." class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all outline-none placeholder:text-gray-400" />
+      </div>
+
+      <!-- Module Filter -->
+      <div class="relative min-w-[200px]">
+        <select [ngModel]="selectedModuleFilter()" (ngModelChange)="selectedModuleFilter.set($event)" class="appearance-none w-full pl-4 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all outline-none cursor-pointer">
+          @for (mod of availableModules(); track mod) {
+            <option [value]="mod">{{ mod === 'All' ? 'All Modules' : mod }}</option>
+          }
+        </select>
+        <svg lucideChevronDown class="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"></svg>
+      </div>
+
+      <!-- Type Filter -->
+      <div class="relative min-w-[180px]">
+        <select [ngModel]="selectedTypeFilter()" (ngModelChange)="selectedTypeFilter.set($event)" class="appearance-none w-full pl-4 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all outline-none cursor-pointer">
+          <option value="All">All Types</option>
+          <option value="Create">Create</option>
+          <option value="Edit">Edit</option>
+          <option value="Delete">Delete</option>
+          <option value="View">View</option>
+          <option value="Approve">Approve</option>
+        </select>
+        <svg lucideChevronDown class="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"></svg>
+      </div>
+
+      <!-- Show Selected Toggle -->
+      <label class="flex items-center gap-3 cursor-pointer pl-2">
+        <div class="relative">
+          <input type="checkbox" class="sr-only peer" [ngModel]="showSelectedOnly()" (ngModelChange)="showSelectedOnly.set($event)" />
+          <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-emerald-500/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+        </div>
+        <span class="text-sm font-bold text-gray-700">Selected Only</span>
+      </label>
+
+    </div>
+  </section>
+
+  <!-- Module Cards -->
+  <div class="space-y-6">
+    @if (loading()) {
+      <div class="flex justify-center py-20">
+        <mat-spinner diameter="48" color="accent" />
+      </div>
+    } @else if (!filteredModuleGroups().length) {
+      <div class="flex flex-col items-center justify-center text-center py-24 px-6 bg-white rounded-3xl border border-gray-200 border-dashed shadow-sm">
+        <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-4 text-gray-400">
+          <svg lucideSearch class="w-10 h-10"></svg>
+        </div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">No permissions found</h3>
+        <p class="text-sm text-gray-500 max-w-md">Try adjusting your filters or search query to find what you're looking for.</p>
+        <button type="button" class="mt-6 erp-btn-secondary px-6 py-2 rounded-xl text-sm font-bold" (click)="searchQuery.set(''); selectedModuleFilter.set('All'); selectedTypeFilter.set('All'); showSelectedOnly.set(false);">
+          Clear Filters
+        </button>
+      </div>
+    } @else {
+      @for (group of filteredModuleGroups(); track group.module) {
+        <section class="premium-module-card bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden transition-all duration-300" [class.ring-1]="isModuleExpanded(group.module)" [class.ring-emerald-500]="isModuleExpanded(group.module)">
+          
+          <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 cursor-pointer bg-gray-50/50 hover:bg-gray-50 transition-colors" (click)="toggleModuleExpanded(group.module)">
+            <div class="flex items-center gap-3 flex-1">
+              <div class="w-8 h-8 rounded-lg bg-white border border-gray-200 shadow-sm flex items-center justify-center text-emerald-600 shrink-0">
+                <!-- Simple icon logic, fallback to Box -->
+                @if (group.module.toLowerCase().includes('user') || group.module.toLowerCase().includes('customer')) {
+                  <svg lucideUsers class="w-4 h-4"></svg>
+                } @else if (group.module.toLowerCase().includes('dispatch') || group.module.toLowerCase().includes('truck')) {
+                  <svg lucideTruck class="w-4 h-4"></svg>
+                } @else if (group.module.toLowerCase().includes('inquir')) {
+                  <svg lucideClipboardList class="w-4 h-4"></svg>
+                } @else if (group.module.toLowerCase().includes('machine') || group.module.toLowerCase().includes('setting')) {
+                  <svg lucideSettings class="w-4 h-4"></svg>
+                } @else if (group.module.toLowerCase().includes('purchase')) {
+                  <svg lucideShoppingCart class="w-4 h-4"></svg>
+                } @else if (group.module.toLowerCase().includes('job')) {
+                  <svg lucideFileText class="w-4 h-4"></svg>
+                } @else {
+                  <svg lucideBox class="w-4 h-4"></svg>
+                }
+              </div>
+              
+              <div class="flex-1 min-w-0 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-bold text-gray-900 truncate">{{ group.module }}</h3>
+                  <div class="px-1.5 py-0.5 rounded bg-gray-200/60 text-[10px] font-bold text-gray-600 uppercase tracking-wider">
+                    {{ group.permissions.length }}
+                  </div>
+                </div>
+                
+                <!-- Progress Bar inline -->
+                <div class="flex items-center gap-2 flex-1 min-w-[120px] max-w-[200px]">
+                  <div class="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out" [style.width.%]="group.modulePercent"></div>
+                  </div>
+                  <span class="text-[10px] font-bold text-gray-500 shrink-0">{{ group.selectedCount }} Sel</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+              <label class="flex items-center gap-1.5 cursor-pointer px-2 py-1 rounded hover:bg-gray-200/50 transition-colors" (click)="$event.stopPropagation()">
+                <input type="checkbox" class="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" [checked]="isModuleFullySelected(group)" [indeterminate]="isModulePartiallySelected(group)" (change)="toggleModule(group, $any($event.target).checked)" />
+                <span class="text-xs font-bold text-gray-700">All</span>
+              </label>
+              
+              <div class="w-7 h-7 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-400 shadow-sm transition-transform duration-300" [class.rotate-180]="isModuleExpanded(group.module)">
+                <svg lucideChevronDown class="w-4 h-4"></svg>
+              </div>
+            </div>
+          </header>
+
+          <div class="grid-container transition-all duration-300 origin-top" [class.grid-expanded]="isModuleExpanded(group.module)" [class.grid-collapsed]="!isModuleExpanded(group.module)">
+            <div class="p-4 bg-white border-t border-gray-100">
+              <div class="flex flex-wrap gap-2">
+                @for (permission of group.permissions; track trackPermissionCode($index, permission)) {
+                  <label class="permission-card group relative flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-all duration-200 cursor-pointer hover:shadow-sm"
+                         [class.border-gray-200]="!isSelected(permission.id)"
+                         [class.bg-white]="!isSelected(permission.id)"
+                         [class.border-emerald-500]="isSelected(permission.id)"
+                         [class.bg-emerald-50]="isSelected(permission.id)">
+                    
+                    <input type="checkbox" class="sr-only" [checked]="isSelected(permission.id)" (change)="togglePermission(permission.id, $any($event.target).checked)" />
+                    
+                    <div class="shrink-0 w-4 h-4 rounded flex items-center justify-center transition-colors duration-200 border"
+                         [class.border-gray-300]="!isSelected(permission.id)"
+                         [class.bg-white]="!isSelected(permission.id)"
+                         [class.border-emerald-500]="isSelected(permission.id)"
+                         [class.bg-emerald-500]="isSelected(permission.id)">
+                       <svg lucideCheck class="w-2.5 h-2.5 text-white transition-opacity duration-200" [class.opacity-0]="!isSelected(permission.id)" [class.opacity-100]="isSelected(permission.id)"></svg>
+                    </div>
+                    
+                    <span class="text-xs font-semibold whitespace-nowrap transition-colors duration-200"
+                          [class.text-gray-700]="!isSelected(permission.id)"
+                          [class.text-emerald-900]="isSelected(permission.id)">
+                      {{ permission.name }}
+                    </span>
+                  </label>
+                }
+              </div>
+            </div>
+          </div>
+        </section>
+      }
+    }
+  </div>
+</div>
+
+<!-- Floating Action Bar -->
+<div class="fixed bottom-0 left-0 right-0 z-50 flex justify-center p-6 pointer-events-none transition-transform duration-300"
+     [class.translate-y-full]="!hasUnsavedChanges()"
+     [class.translate-y-0]="hasUnsavedChanges()">
+  <div class="pointer-events-auto flex items-center gap-6 px-6 py-4 bg-gray-900 text-white rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-gray-700/50 backdrop-blur-xl">
+    
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-amber-400">
+        <svg lucideSave class="w-5 h-5"></svg>
+      </div>
+      <div>
+        <p class="text-sm font-bold text-white">Unsaved Changes</p>
+        <p class="text-[11px] font-medium text-gray-400">You have pending permission updates.</p>
+      </div>
+    </div>
+    
+    <div class="w-[1px] h-8 bg-gray-700 mx-2"></div>
+    
+    <div class="flex items-center gap-3">
+      <button type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold text-gray-300 hover:text-white hover:bg-gray-800 transition-colors" (click)="resetChanges()">
+        Discard
+      </button>
+      <button type="button" class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-500 hover:bg-emerald-400 transition-colors shadow-lg shadow-emerald-500/30 flex items-center gap-2" [disabled]="saving()" (click)="saveChanges()">
+        @if (saving()) {
+          <mat-spinner diameter="16" color="accent" class="invert brightness-0" />
+          <span>Saving...</span>
+        } @else {
+          <span>Save Changes</span>
+        }
+      </button>
+    </div>
+  </div>
+</div>
+
