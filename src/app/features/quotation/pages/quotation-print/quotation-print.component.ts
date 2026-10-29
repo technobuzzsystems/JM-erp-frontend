@@ -32,7 +32,7 @@ import { Quotation, QuotationService } from '../../quotation.service';
           <td colspan="5" class="head">
             <div class="company">JM LASER</div>
             <div>SR NO.132/2 DALVIWADI, OPP.LINE OF HANUMAN MANDIR</div>
-            <div>SINHGAD ROAD, NANDED PHATA PUNE-411041</div>
+            <div>COMPANY ADDRESS, CITY-000000</div>
             <div>E-mail: info&#64;example.com</div>
             <div>GST NO.GSTIN-PLACEHOLDER</div>
             <div>Mob No.9822326514</div>

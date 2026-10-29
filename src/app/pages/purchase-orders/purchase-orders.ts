@@ -194,8 +194,8 @@ interface POLineItem {
               <div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Buyer</div>
                 <div class="font-semibold text-slate-900">JM LASER</div>
-                <div class="text-slate-600 mt-0.5">Sr. No. 24, Pasalkar Ind. Estate, Near Nanded City Technical Office,</div>
-                <div class="text-slate-600">Nanded, Pune &ndash; 411068</div>
+                <div class="text-slate-600 mt-0.5">Company Address Line 1,</div>
+                <div class="text-slate-600">City &ndash; 000000</div>
                 <div class="text-slate-600">Phone: 0000000000 &middot; info&#64;example.com</div>
                 <div class="text-slate-600">GSTIN: <span class="font-medium text-slate-800">GSTIN-PLACEHOLDER</span></div>
               </div>
