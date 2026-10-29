@@ -515,7 +515,7 @@ export class JobCardManageComponent implements OnInit {
     this.api.post<any>('production-reports', {
       job_card_id: job.id,
       build_time: new Date(),
-      trade_name: 'HINDUSTAN LASER',
+      trade_name: 'JM LASER',
       job_num: job.job_number,
       client_name: job.customer?.company_name || job.customer?.name,
       plate_num: this.nestPlateNum || 'Parsed Layout',

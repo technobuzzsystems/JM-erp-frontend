@@ -35,7 +35,7 @@ import { NotificationService } from '../../core/services/notification.service';
             </div>
             
             <h1 class="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent tracking-tight text-center">Reset Password</h1>
-            <p class="text-[11px] font-bold text-[#10B981] uppercase tracking-[0.25em] mt-2 text-center">Hindustan Laser ERP</p>
+            <p class="text-[11px] font-bold text-[#10B981] uppercase tracking-[0.25em] mt-2 text-center">JM Laser ERP</p>
             <p class="text-sm text-gray-500 mt-3 text-center font-medium">Create a strong new password for your account</p>
           </div>
 

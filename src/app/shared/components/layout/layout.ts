@@ -162,10 +162,10 @@ export class SidebarIconComponent {
         <!-- Sidebar Logo -->
         <div class="sidebar-logo h-[72px] px-6 flex items-center gap-3 border-b border-sidebar-hover shrink-0">
           <div class="w-9 h-9 bg-white rounded-lg flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
-            <img src="/assets/images/logo.png" alt="Hindustan Laser Logo" class="w-full h-full object-contain p-0.5">
+            <img src="/assets/images/logo.png" alt="JM Laser Logo" class="w-full h-full object-contain p-0.5">
           </div>
           <div class="sidebar-brand-text flex flex-col justify-center mt-0.5 min-w-0">
-            <h1 class="font-bold tracking-tight text-[15px] text-white leading-none mb-1">Hindustan ERP</h1>
+            <h1 class="font-bold tracking-tight text-[15px] text-white leading-none mb-1">JM Laser ERP</h1>
             <p class="text-[10px] font-bold tracking-widest text-primary-400 uppercase leading-none">Enterprise</p>
           </div>
         </div>
@@ -303,7 +303,7 @@ export class SidebarIconComponent {
                   }
                 } @else {
                   <span class="text-gray-900 text-base font-bold">{{ getPageTitle() }}</span>
-                  <p class="text-[11px] text-gray-500 mt-0.5 uppercase tracking-wider font-bold">Hindustan ERP</p>
+                  <p class="text-[11px] text-gray-500 mt-0.5 uppercase tracking-wider font-bold">JM Laser ERP</p>
                 }
               </div>
 
@@ -724,7 +724,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
         }
       }
     }
-    return 'Hindustan ERP';
+    return 'JM Laser ERP';
   }
 
   ngOnDestroy() {

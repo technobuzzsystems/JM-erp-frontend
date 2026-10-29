@@ -35,7 +35,7 @@ import { ActivatedRoute, Router } from '@angular/router';
             <h1 class="text-2xl font-bold tracking-wide">Production Report</h1>
             <div class="text-xs mt-3 space-y-1">
               <div><span class="font-bold">BuildTime:</span> {{ report()?.build_time | date:'medium' }}</div>
-              <div><span class="font-bold">TradeName:</span> {{ report()?.trade_name || 'HINDUSTAN LASER' }}</div>
+              <div><span class="font-bold">TradeName:</span> {{ report()?.trade_name || 'JM LASER' }}</div>
               <div><span class="font-bold">JobNum:</span> {{ report()?.job_num }}</div>
               <div><span class="font-bold">ClientName:</span> {{ report()?.client_name }}</div>
               <div><span class="font-bold">PlateNum:</span> {{ report()?.plate_num }}</div>

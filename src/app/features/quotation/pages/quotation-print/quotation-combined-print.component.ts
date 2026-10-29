@@ -31,11 +31,11 @@ interface CombinedLine extends QuotationItem {
         </colgroup>
         <tr>
           <td colspan="5" class="head">
-            <div class="company">HINDUSTAN ENGINEERING SERVICES</div>
+            <div class="company">JM LASER</div>
             <div>SR NO.132/2 DALVIWADI, OPP.LINE OF HANUMAN MANDIR</div>
             <div>SINHGAD ROAD, NANDED PHATA PUNE-411041</div>
-            <div>E-mail: hindustanlaser7&#64;gmail.com</div>
-            <div>GST NO.27ADSPH2627P2ZV</div>
+            <div>E-mail: info&#64;example.com</div>
+            <div>GST NO.GSTIN-PLACEHOLDER</div>
             <div>Mob No.9822326514</div>
           </td>
         </tr>
@@ -122,7 +122,7 @@ interface CombinedLine extends QuotationItem {
           </td>
         </tr>
         <tr>
-          <td colspan="5" class="sign">FOR HINDUSTAN ENGINEERING SERVICES</td>
+          <td colspan="5" class="sign">FOR JM LASER</td>
         </tr>
       </table>
     </article>

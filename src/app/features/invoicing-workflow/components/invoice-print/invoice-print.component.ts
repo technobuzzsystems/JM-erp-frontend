@@ -13,7 +13,7 @@ export class InvoicePrintComponent {
   @Input({ required: true }) invoice!: InvoiceDetail;
   @Input() isDraft = false;
 
-  readonly companyGstin = '27AAAAA0000A1Z5';
+  readonly companyGstin = 'GSTIN-PLACEHOLDER';
 
   displayDate(value?: string | null): string {
     if (!value) return 'N/A';

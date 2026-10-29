@@ -490,7 +490,7 @@ interface InquiryListResponse {
                 
                 <div>
                   <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Company / Business Name *</label>
-                  <input type="text" [(ngModel)]="newInquiryCompany" placeholder="e.g. Hindustan Laser" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all outline-none text-slate-800 placeholder-slate-400">
+                  <input type="text" [(ngModel)]="newInquiryCompany" placeholder="e.g. JM Laser" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all outline-none text-slate-800 placeholder-slate-400">
                 </div>
                 
                 <div>
@@ -739,9 +739,9 @@ interface InquiryListResponse {
             <!-- Company Header -->
             <div class="flex justify-between items-start border-b-2 border-slate-800 pb-6 mb-6">
               <div>
-                <h1 class="text-2xl font-black text-slate-800 tracking-tighter">HINDUSTAN LASER ERP</h1>
+                <h1 class="text-2xl font-black text-slate-800 tracking-tighter">JM LASER ERP</h1>
                 <p class="text-[11px] text-slate-500 font-bold tracking-widest mt-0.5">PRECISION MANUFACTURING DIVISION</p>
-                <p class="text-[11px] text-slate-400 font-medium mt-1">Industrial Area, Plant 1 | info@hindustanlaser.com</p>
+                <p class="text-[11px] text-slate-400 font-medium mt-1">Industrial Area, Plant 1 | info@example.com</p>
               </div>
               <div class="text-right">
                 <span class="inline-block px-3 py-1 rounded bg-emerald-100 text-emerald-800 font-black text-xs uppercase tracking-widest mb-2">QUOTATION</span>
@@ -1465,7 +1465,7 @@ Drawing: ${draw?.drawing_code || ''} (${draw?.filename || ''})
 Total Cost: ₹${Number(data.total_estimated_cost).toFixed(2)}
 *Final Quoted Price: ₹${Number(data.quoted_price).toFixed(2)}*
 
-Hindustan Laser ERP`;
+JM Laser ERP`;
 
     navigator.clipboard.writeText(text).then(() => {
       this.notification.success('Quotation summary copied to clipboard!');

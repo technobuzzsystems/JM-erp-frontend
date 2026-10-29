@@ -36,7 +36,7 @@ import { resolveLandingRoute } from '../../core/utils/navigation.helper';
               <div class="absolute inset-0 rounded-2xl bg-[#10B981] blur-md -z-10 opacity-50"></div>
             </div>
             
-            <h1 class="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent tracking-tight text-center">Hindustan Laser ERP</h1>
+            <h1 class="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent tracking-tight text-center">JM Laser ERP</h1>
             <p class="text-[11px] font-bold text-[#10B981] uppercase tracking-[0.25em] mt-2 text-center">Enterprise Manufacturing</p>
             <p class="text-sm text-gray-500 mt-4 text-center font-medium">Secure access to your manufacturing workspace</p>
           </div>

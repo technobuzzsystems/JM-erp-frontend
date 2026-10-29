@@ -156,7 +156,7 @@ interface POLineItem {
           <div class="bg-white border-b border-slate-200 px-5 py-3 flex justify-between items-center shrink-0">
             <div>
               <div class="flex items-center gap-3 mb-1">
-                <h1 class="text-[16px] font-bold text-slate-900 uppercase tracking-tight">Hindustan Laser</h1>
+                <h1 class="text-[16px] font-bold text-slate-900 uppercase tracking-tight">JM Laser</h1>
                 <span class="text-slate-300">|</span>
                 <h2 class="text-[14px] font-semibold text-slate-700">Purchase Order · PO-{{ selectedPODetails().po_number }}</h2>
                 <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest ml-2"
@@ -169,7 +169,7 @@ interface POLineItem {
                 </span>
               </div>
               <div class="text-[12px] text-slate-500">
-                Sr. No. 24, Pasalkar Ind. Estate, Nanded, Pune &ndash; 411068 &middot; GSTIN: 27AAAAA0000A1Z5 &middot; {{ selectedPODetails().po_date | date:'dd MMM yyyy' }}
+                Company Address, City &ndash; 000000 &middot; GSTIN: GSTIN-PLACEHOLDER &middot; {{ selectedPODetails().po_date | date:'dd MMM yyyy' }}
               </div>
             </div>
             <div class="flex items-center gap-2 no-print">
@@ -193,11 +193,11 @@ interface POLineItem {
               <!-- Buyer -->
               <div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Buyer</div>
-                <div class="font-semibold text-slate-900">HINDUSTAN LASER</div>
+                <div class="font-semibold text-slate-900">JM LASER</div>
                 <div class="text-slate-600 mt-0.5">Sr. No. 24, Pasalkar Ind. Estate, Near Nanded City Technical Office,</div>
                 <div class="text-slate-600">Nanded, Pune &ndash; 411068</div>
-                <div class="text-slate-600">Design: 9588428696 &middot; hindustanlaser7&#64;gmail.com</div>
-                <div class="text-slate-600">GSTIN: <span class="font-medium text-slate-800">27AAAAA0000A1Z5</span></div>
+                <div class="text-slate-600">Phone: 0000000000 &middot; info&#64;example.com</div>
+                <div class="text-slate-600">GSTIN: <span class="font-medium text-slate-800">GSTIN-PLACEHOLDER</span></div>
               </div>
               <!-- Supplier -->
               <div>
