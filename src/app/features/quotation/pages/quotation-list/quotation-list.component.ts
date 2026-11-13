@@ -134,7 +134,7 @@ export class QuotationListComponent implements OnInit {
   }
 
   withoutGst(quote: Quotation) {
-    return (Number(quote.taxable_amount) || 0) + (Number(quote.extra_amount) || 0);
+    return (Number(quote.taxable_amount) || 0) + (Number(quote.extra_amount) || 0) - (Number(quote.discount_amount) || 0);
   }
 
   canCreate() {

@@ -32,11 +32,11 @@ interface CombinedLine extends QuotationItem {
         <tr>
           <td colspan="5" class="head">
             <div class="company">JM LASER</div>
-            <div>SR NO.132/2 DALVIWADI, OPP.LINE OF HANUMAN MANDIR</div>
-            <div>COMPANY ADDRESS, CITY-000000</div>
-            <div>E-mail: info&#64;example.com</div>
-            <div>GST NO.GSTIN-PLACEHOLDER</div>
-            <div>Mob No.9822326514</div>
+            <div>Factory/Office: Sr. No.44/20, Gala no.7</div>
+            <div>Renuka Inds Estate, Darshana Properties, Narhe, Pune</div>
+            <div>E-mail: amoldoundaj&#64;gmail.com</div>
+            <div>GSTIN/UIN: 27BLIPS3860G1ZR</div>
+            <div>State Name: Maharashtra, Code: 27</div>
           </td>
         </tr>
         <tr>
@@ -99,8 +99,8 @@ interface CombinedLine extends QuotationItem {
               <tr *ngIf="intraState()">
                 <td class="label">CGST 9%</td>
                 <td class="num">{{ halfTax() | number:'1.2-2' }}</td>
-                <td></td>
-                <td></td>
+                <td class="label">{{ discount() ? 'DISCOUNT' : '' }}</td>
+                <td class="num">{{ discount() ? '-' + (discount() | number:'1.2-2') : '' }}</td>
               </tr>
               <tr *ngIf="!intraState()">
                 <td class="label">IGST 18%</td>
@@ -195,6 +195,7 @@ export class QuotationCombinedPrintComponent implements OnInit {
   lines = signal<CombinedLine[]>([]);
   taxable = signal(0);
   extra = signal(0);
+  discount = signal(0);
   private gstNumber = '';
 
   ngOnInit() {
@@ -218,7 +219,7 @@ export class QuotationCombinedPrintComponent implements OnInit {
   }
 
   taxAmount() {
-    return Math.round(((this.taxable() + this.extra()) * 18)) / 100;
+    return Math.round(((this.taxable() + this.extra() - this.discount()) * 18)) / 100;
   }
 
   halfTax() {
@@ -227,11 +228,11 @@ export class QuotationCombinedPrintComponent implements OnInit {
   }
 
   grandTotal() {
-    return Math.round(this.taxable() + this.extra() + this.taxAmount());
+    return Math.round(this.taxable() + this.extra() - this.discount() + this.taxAmount());
   }
 
   roundOff() {
-    const exact = this.taxable() + this.extra() + this.taxAmount();
+    const exact = this.taxable() + this.extra() - this.discount() + this.taxAmount();
     return Math.round((this.grandTotal() - exact) * 100) / 100;
   }
 
@@ -262,6 +263,7 @@ export class QuotationCombinedPrintComponent implements OnInit {
     });
     const taxable = Math.round(lines.reduce((sum, item) => sum + Number(item.amount || 0), 0) * 100) / 100;
     const extra = Math.round(quotes.reduce((sum, quote) => sum + (Number(quote.extra_amount) || 0), 0) * 100) / 100;
+    const discount = Math.round(quotes.reduce((sum, quote) => sum + (Number(quote.discount_amount) || 0), 0) * 100) / 100;
     const notes = quotes.map((quote) => String(quote.notes || '').trim()).filter(Boolean);
     this.customerName.set(first.customer_name);
     this.customerAddress.set(first.customer_address || '');
@@ -274,6 +276,7 @@ export class QuotationCombinedPrintComponent implements OnInit {
     this.lines.set(lines);
     this.taxable.set(taxable);
     this.extra.set(extra);
+    this.discount.set(discount);
     this.ready.set(true);
   }
 }

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14263F"/>
+      <stop offset="1" stop-color="#07101D"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6EE7B7"/>
+      <stop offset="0.55" stop-color="#10B981"/>
+      <stop offset="1" stop-color="#0D9488"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#A7F3D0" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="url(#bg)"/>
+  <rect x="3" y="3" width="250" height="250" rx="55" fill="none" stroke="#34D399" stroke-opacity="0.25" stroke-width="2"/>
+  <!-- M with the right leg continuing down into a J hook -->
+  <g fill="none" stroke="url(#mark)" stroke-width="24" stroke-linejoin="miter" stroke-linecap="round" stroke-miterlimit="6">
+    <path d="M62 168 V70 L128 142 L194 70 V172 Q194 204 158 204 H134"/>
+  </g>
+  <!-- laser spark at the cut point -->
+  <circle cx="194" cy="66" r="30" fill="url(#glow)"/>
+  <path d="M194 40 L199 61 L220 66 L199 71 L194 92 L189 71 L168 66 L189 61 Z" fill="#FFFFFF"/>
+</svg>

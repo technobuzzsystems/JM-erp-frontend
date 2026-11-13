@@ -194,6 +194,11 @@ interface CustomerOption {
               <input type="number" min="0" step="0.01" [(ngModel)]="extraAmount" name="extraAmount" [disabled]="locked()"
                      class="w-32 px-2 py-1.5 rounded-lg border border-gray-200 text-right outline-none focus:border-emerald-500">
             </div>
+            <div class="flex justify-between items-center gap-3">
+              <span>Discount</span>
+              <input type="number" min="0" step="0.01" [(ngModel)]="discountAmount" name="discountAmount" [disabled]="locked()"
+                     class="w-32 px-2 py-1.5 rounded-lg border border-gray-200 text-right outline-none focus:border-emerald-500">
+            </div>
             <div *ngIf="intraState()" class="flex justify-between"><span>SGST 9%</span><span>₹{{ halfTax() | number:'1.2-2' }}</span></div>
             <div *ngIf="intraState()" class="flex justify-between"><span>CGST 9%</span><span>₹{{ halfTax() | number:'1.2-2' }}</span></div>
             <div *ngIf="!intraState()" class="flex justify-between"><span>IGST 18%</span><span>₹{{ taxAmount() | number:'1.2-2' }}</span></div>
@@ -256,6 +261,7 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
   notes = '';
   terms = '';
   extraAmount = 0;
+  discountAmount = 0;
   items: QuotationItem[] = [{ particular: '', quantity: 1, unit: 'SET', rate: 0 }];
 
   ngOnInit() {
@@ -396,7 +402,7 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
   }
 
   taxAmount() {
-    const base = this.taxable() + (Number(this.extraAmount) || 0);
+    const base = this.taxable() + (Number(this.extraAmount) || 0) - (Number(this.discountAmount) || 0);
     return Math.round(base * 18) / 100;
   }
 
@@ -411,12 +417,12 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
   }
 
   grandTotal() {
-    const exact = this.taxable() + (Number(this.extraAmount) || 0) + this.taxAmount();
+    const exact = this.taxable() + (Number(this.extraAmount) || 0) - (Number(this.discountAmount) || 0) + this.taxAmount();
     return Math.round(exact);
   }
 
   roundOff() {
-    const exact = this.taxable() + (Number(this.extraAmount) || 0) + this.taxAmount();
+    const exact = this.taxable() + (Number(this.extraAmount) || 0) - (Number(this.discountAmount) || 0) + this.taxAmount();
     return Math.round((this.grandTotal() - exact) * 100) / 100;
   }
 
@@ -437,6 +443,7 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
         notes: this.notes,
         terms_and_conditions: this.terms,
         extra_amount: Number(this.extraAmount) || 0,
+        discount_amount: Number(this.discountAmount) || 0,
         bending_cost: Number(this.bendingCost) || 0,
         customer_provides_material: this.customerProvidesMaterial,
       }, this.reportFile).subscribe({
@@ -508,6 +515,7 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
     notes: string;
     terms_and_conditions: string;
     extra_amount: number;
+    discount_amount?: number;
     items: QuotationItem[];
     job_card_id?: number | null;
     job_number?: string | null;
@@ -532,6 +540,7 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
     this.notes = quotation.notes || '';
     this.terms = quotation.terms_and_conditions || '';
     this.extraAmount = Number(quotation.extra_amount) || 0;
+    this.discountAmount = Number(quotation.discount_amount) || 0;
     this.items = quotation.items.map((item) => ({
       particular: item.particular,
       quantity: Number(item.quantity),
@@ -573,6 +582,7 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
       notes: this.notes,
       terms_and_conditions: this.terms,
       extra_amount: Number(this.extraAmount) || 0,
+      discount_amount: Number(this.discountAmount) || 0,
       items: this.items.map((item) => ({
         particular: item.particular,
         quantity: Number(item.quantity),

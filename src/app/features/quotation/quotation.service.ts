@@ -24,6 +24,7 @@ export interface Quotation {
   notes: string;
   terms_and_conditions: string;
   extra_amount: number;
+  discount_amount?: number;
   taxable_amount: number;
   tax_rate_pct: number;
   cgst_amount: number;
@@ -86,6 +87,7 @@ export interface QuotationPayload {
   notes: string;
   terms_and_conditions: string;
   extra_amount: number;
+  discount_amount?: number;
   items: QuotationItem[];
 }
 
@@ -116,6 +118,7 @@ export class QuotationService {
     notes: string;
     terms_and_conditions: string;
     extra_amount: number;
+    discount_amount?: number;
     bending_cost: number;
     customer_provides_material: boolean;
   }, file: File) {
@@ -129,6 +132,7 @@ export class QuotationService {
     body.append('notes', fields.notes || '');
     body.append('terms_and_conditions', fields.terms_and_conditions || '');
     body.append('extra_amount', String(fields.extra_amount || 0));
+    body.append('discount_amount', String(fields.discount_amount || 0));
     body.append('bending_cost', String(fields.bending_cost || 0));
     body.append('customer_provides_material', fields.customer_provides_material ? 'true' : 'false');
     body.append('file', file);

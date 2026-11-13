@@ -1471,6 +1471,10 @@ export class JobCardDetailComponent implements OnInit {
   canIssueInvoice(): boolean {
     const card = this.jobCard();
     if (!card) return false;
+    const billingStatus = String(card.billing_status || '').toUpperCase();
+    if (card.tax_invoice_id || card.taxInvoice?.id || billingStatus === 'FULLY_INVOICED' || billingStatus === 'BILLED') {
+      return false;
+    }
     if (card.status === 'Invoicing' || card.status === 'Dispatch' || card.status === 'Completed') {
       return true;
     }

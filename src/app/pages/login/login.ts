@@ -30,13 +30,12 @@ import { resolveLandingRoute } from '../../core/utils/navigation.helper';
           
           <!-- Top Branding -->
           <div class="flex flex-col items-center mb-10">
-            <div class="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#059669] flex items-center justify-center text-white shadow-[0_12px_30px_rgba(16,185,129,0.3)] mb-6 animate-float border border-white/20 z-10">
-              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-              <!-- Subtle glow behind logo -->
-              <div class="absolute inset-0 rounded-2xl bg-[#10B981] blur-md -z-10 opacity-50"></div>
+            <div class="relative mb-6 z-10">
+              <div class="absolute -inset-4 rounded-full bg-[#1D4ED8]/15 blur-2xl"></div>
+              <img src="/assets/images/login-logo.png?v=2" alt="Laser ERP" class="relative w-[112px] h-[112px] object-contain drop-shadow-[0_10px_18px_rgba(15,76,160,0.25)]">
             </div>
             
-            <h1 class="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent tracking-tight text-center">JM Laser ERP</h1>
+            <h1 class="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent tracking-tight text-center">Laser ERP</h1>
             <p class="text-[11px] font-bold text-[#10B981] uppercase tracking-[0.25em] mt-2 text-center">Enterprise Manufacturing</p>
             <p class="text-sm text-gray-500 mt-4 text-center font-medium">Secure access to your manufacturing workspace</p>
           </div>

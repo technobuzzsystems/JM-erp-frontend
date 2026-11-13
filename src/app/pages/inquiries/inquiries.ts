@@ -741,7 +741,7 @@ interface InquiryListResponse {
               <div>
                 <h1 class="text-2xl font-black text-slate-800 tracking-tighter">JM LASER ERP</h1>
                 <p class="text-[11px] text-slate-500 font-bold tracking-widest mt-0.5">PRECISION MANUFACTURING DIVISION</p>
-                <p class="text-[11px] text-slate-400 font-medium mt-1">Industrial Area, Plant 1 | info@example.com</p>
+                <p class="text-[11px] text-slate-400 font-medium mt-1">Sr. No.44/20, Gala no.7, Renuka Inds Estate, Narhe, Pune | amoldoundaj@gmail.com</p>
               </div>
               <div class="text-right">
                 <span class="inline-block px-3 py-1 rounded bg-emerald-100 text-emerald-800 font-black text-xs uppercase tracking-widest mb-2">QUOTATION</span>

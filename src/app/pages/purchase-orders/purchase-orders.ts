@@ -169,7 +169,7 @@ interface POLineItem {
                 </span>
               </div>
               <div class="text-[12px] text-slate-500">
-                Company Address, City &ndash; 000000 &middot; GSTIN: GSTIN-PLACEHOLDER &middot; {{ selectedPODetails().po_date | date:'dd MMM yyyy' }}
+                Sr. No.44/20, Gala no.7, Renuka Inds Estate, Narhe, Pune &middot; GSTIN: 27BLIPS3860G1ZR &middot; {{ selectedPODetails().po_date | date:'dd MMM yyyy' }}
               </div>
             </div>
             <div class="flex items-center gap-2 no-print">
@@ -194,10 +194,10 @@ interface POLineItem {
               <div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Buyer</div>
                 <div class="font-semibold text-slate-900">JM LASER</div>
-                <div class="text-slate-600 mt-0.5">Company Address Line 1,</div>
-                <div class="text-slate-600">City &ndash; 000000</div>
-                <div class="text-slate-600">Phone: 0000000000 &middot; info&#64;example.com</div>
-                <div class="text-slate-600">GSTIN: <span class="font-medium text-slate-800">GSTIN-PLACEHOLDER</span></div>
+                <div class="text-slate-600 mt-0.5">Sr. No.44/20, Gala no.7,</div>
+                <div class="text-slate-600">Renuka Inds Estate, Darshana Properties, Narhe, Pune</div>
+                <div class="text-slate-600">E-Mail: amoldoundaj&#64;gmail.com</div>
+                <div class="text-slate-600">GSTIN: <span class="font-medium text-slate-800">27BLIPS3860G1ZR</span></div>
               </div>
               <!-- Supplier -->
               <div>

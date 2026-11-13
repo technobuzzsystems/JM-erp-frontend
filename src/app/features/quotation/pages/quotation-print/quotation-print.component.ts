@@ -31,11 +31,11 @@ import { Quotation, QuotationService } from '../../quotation.service';
         <tr>
           <td colspan="5" class="head">
             <div class="company">JM LASER</div>
-            <div>SR NO.132/2 DALVIWADI, OPP.LINE OF HANUMAN MANDIR</div>
-            <div>COMPANY ADDRESS, CITY-000000</div>
-            <div>E-mail: info&#64;example.com</div>
-            <div>GST NO.GSTIN-PLACEHOLDER</div>
-            <div>Mob No.9822326514</div>
+            <div>Factory/Office: Sr. No.44/20, Gala no.7</div>
+            <div>Renuka Inds Estate, Darshana Properties, Narhe, Pune</div>
+            <div>E-mail: amoldoundaj&#64;gmail.com</div>
+            <div>GSTIN/UIN: 27BLIPS3860G1ZR</div>
+            <div>State Name: Maharashtra, Code: 27</div>
           </td>
         </tr>
         <tr>
@@ -98,8 +98,8 @@ import { Quotation, QuotationService } from '../../quotation.service';
               <tr *ngIf="!current.igst_amount">
                 <td class="label">CGST 9%</td>
                 <td class="num">{{ current.cgst_amount | number:'1.2-2' }}</td>
-                <td></td>
-                <td></td>
+                <td class="label">{{ current.discount_amount ? 'DISCOUNT' : '' }}</td>
+                <td class="num">{{ current.discount_amount ? '-' + (current.discount_amount | number:'1.2-2') : '' }}</td>
               </tr>
               <tr *ngIf="current.igst_amount">
                 <td class="label">IGST 18%</td>

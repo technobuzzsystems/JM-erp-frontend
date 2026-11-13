@@ -12,6 +12,34 @@ import { CustomerLedgerModalComponent } from '../../shared/components/customer-l
 import { InvoiceDetailsModalComponent } from '../../shared/components/invoice-details-modal/invoice-details-modal.component';
 import { CustomerNamePipe } from '../../core/pipes/customer-name.pipe';
 
+
+export interface CustomerMaterialRateItem {
+  id?: number;
+  material_id: number | '';
+  material_name?: string;
+  sub_category_id?: number | null | '';
+  sub_category_name?: string;
+  thickness_mm?: number | string | null;
+  material_rate?: number | string | null;
+  cutting_rate?: number | string | null;
+}
+
+export interface MaterialSubCategoryOption {
+  id: number;
+  material_id: number;
+  name: string;
+  is_active: boolean;
+}
+
+export interface MaterialOptionItem {
+  id: number;
+  material_code: string;
+  material_name: string;
+  material_rate?: number | null;
+  density: number;
+  sub_categories?: MaterialSubCategoryOption[];
+}
+
 interface CustomerDetail {
   id: number;
   customer_code: string;
@@ -26,6 +54,7 @@ interface CustomerDetail {
   outstanding_amount: number;
   credit_balance?: number;
   cutting_rate?: string | null;
+  material_rates?: CustomerMaterialRateItem[];
   is_blocked?: boolean;
   blocked_at?: string | null;
   blocked_reason?: string | null;
@@ -370,13 +399,92 @@ type CustomerTab = 'info' | 'jobs' | 'invoices';
                 
                 <!-- Customer Rate Master -->
                 @if (canManageCustomerRate()) {
-                  <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs">
-                    <h3 class="font-bold text-sm text-slate-900">Customer Rate Master</h3>
-                    <p class="text-xs text-slate-400 mt-1 mb-4">
-                      Cutting rate is customer-specific (₹ per mm × thickness). Material rate comes from Material Master. Punch cost comes from the production report. Bending is entered manually on the job card.
-                    </p>
+                  <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
+                    <div>
+                      <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-sm text-slate-900">Customer Material & Rate Master</h3>
+                        <button type="button" (click)="addMaterialRateRow()"
+                                class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold flex items-center gap-1 border border-emerald-200 transition-colors">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                          Add Material
+                        </button>
+                      </div>
+                      <p class="text-xs text-slate-400 mt-1">
+                        Configure customer-specific materials, rates (₹/kg), and cutting rates.
+                      </p>
+                    </div>
 
-                    <div class="space-y-3">
+                    @if (customerMaterialRates.length === 0) {
+                      <div class="p-3 bg-slate-50 border border-dashed border-slate-200 rounded-xl text-center text-slate-400 text-xs">
+                        No customer-specific materials configured. Click "+ Add Material" to configure.
+                      </div>
+                    } @else {
+                      <div class="space-y-3">
+                        @for (row of customerMaterialRates; track $index) {
+                          <div class="p-3 bg-slate-50/80 border border-slate-200 rounded-xl space-y-2 text-xs">
+                            <div class="grid grid-cols-12 gap-2 items-center">
+                              <!-- Material -->
+                              <div class="col-span-12 sm:col-span-6">
+                                <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Material</label>
+                                <select [(ngModel)]="row.material_id" (ngModelChange)="onMaterialChanged(row)"
+                                        class="w-full p-2 text-xs rounded-lg bg-white border border-slate-200 outline-none focus:border-emerald-500 font-medium">
+                                  <option value="">Select Material</option>
+                                  @for (mat of availableMaterials(); track mat.id) {
+                                    <option [value]="mat.id">{{ mat.material_name }}</option>
+                                  }
+                                </select>
+                              </div>
+
+                              <!-- Sub Category -->
+                              <div class="col-span-12 sm:col-span-6">
+                                <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Sub-Category</label>
+                                <select [(ngModel)]="row.sub_category_id"
+                                        [disabled]="getSubCategoriesForMaterial(row.material_id).length === 0"
+                                        class="w-full p-2 text-xs rounded-lg bg-white border border-slate-200 outline-none focus:border-emerald-500 disabled:bg-slate-100 disabled:text-slate-400">
+                                  <option [ngValue]="null">All / None</option>
+                                  @for (sub of getSubCategoriesForMaterial(row.material_id); track sub.id) {
+                                    <option [ngValue]="sub.id">{{ sub.name }}</option>
+                                  }
+                                </select>
+                              </div>
+
+                              <!-- Thickness mm -->
+                              <div class="col-span-4">
+                                <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Thk (mm)</label>
+                                <input type="number" step="0.1" min="0.1" [(ngModel)]="row.thickness_mm"
+                                       placeholder="All"
+                                       class="w-full p-2 text-xs rounded-lg bg-white border border-slate-200 outline-none focus:border-emerald-500" />
+                              </div>
+
+                              <!-- Material Rate (₹/kg) -->
+                              <div class="col-span-4">
+                                <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Mat (₹/kg)</label>
+                                <input type="number" step="0.01" min="0" [(ngModel)]="row.material_rate"
+                                       placeholder="Rate"
+                                       class="w-full p-2 text-xs rounded-lg bg-white border border-slate-200 outline-none focus:border-emerald-500" />
+                              </div>
+
+                              <!-- Cutting Rate -->
+                              <div class="col-span-4">
+                                <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Cut (₹)</label>
+                                <input type="number" step="0.001" min="0" [(ngModel)]="row.cutting_rate"
+                                       placeholder="Rate"
+                                       class="w-full p-2 text-xs rounded-lg bg-white border border-slate-200 outline-none focus:border-emerald-500" />
+                              </div>
+
+                              <div class="col-span-12 flex justify-end">
+                                <button type="button" (click)="removeMaterialRateRow($index)"
+                                        class="text-rose-500 hover:text-rose-700 text-[11px] font-semibold flex items-center gap-1 hover:underline">
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+
+                    <div class="space-y-3 pt-2 border-t border-slate-100">
                       @for (field of rateFields; track field.key) {
                         <div>
                           <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
@@ -697,6 +805,47 @@ export class CustomerDetailComponent implements OnInit, OnDestroy {
   sendingReminder = signal(false);
   unblocking = signal(false);
 
+  
+  availableMaterials = signal<MaterialOptionItem[]>([]);
+  customerMaterialRates: CustomerMaterialRateItem[] = [];
+
+  loadMaterials(): void {
+    this.api.get<{ materials: MaterialOptionItem[] }>('materials?limit=1000').subscribe({
+      next: (res) => {
+        this.availableMaterials.set(res?.materials || []);
+      },
+      error: (err) => console.error('Failed to load materials:', err)
+    });
+  }
+
+  getSubCategoriesForMaterial(materialId: number | ''): MaterialSubCategoryOption[] {
+    if (!materialId) return [];
+    const mat = this.availableMaterials().find(m => m.id === Number(materialId));
+    return mat?.sub_categories?.filter(s => s.is_active !== false) || [];
+  }
+
+  addMaterialRateRow(): void {
+    this.customerMaterialRates.push({
+      material_id: '',
+      sub_category_id: null,
+      thickness_mm: '',
+      material_rate: '',
+      cutting_rate: '',
+    });
+  }
+
+  removeMaterialRateRow(index: number): void {
+    this.customerMaterialRates.splice(index, 1);
+  }
+
+  onMaterialChanged(row: CustomerMaterialRateItem): void {
+    row.sub_category_id = null;
+    const mat = this.availableMaterials().find(m => m.id === Number(row.material_id));
+    if (mat && mat.material_rate != null && (!row.material_rate || row.material_rate === '')) {
+      row.material_rate = mat.material_rate;
+    }
+  }
+
   canManageCustomerRate(): boolean {
     return this.auth.hasPermission('customers.rate.manage');
   }
@@ -776,6 +925,7 @@ export class CustomerDetailComponent implements OnInit, OnDestroy {
     this.customerId = parseInt(idParam, 10);
 
     this.loadCustomer();
+    this.loadMaterials();
     this.setupJobsLoader();
     this.setupInvoicesLoader();
     this.loadRecentPayments();
@@ -921,6 +1071,20 @@ export class CustomerDetailComponent implements OnInit, OnDestroy {
     this.editRates = {
       cutting_rate: customer.cutting_rate ?? '',
     };
+    if (customer.material_rates && Array.isArray(customer.material_rates)) {
+      this.customerMaterialRates = customer.material_rates.map((mr) => ({
+        id: mr.id,
+        material_id: mr.material_id,
+        material_name: mr.material_name,
+        sub_category_id: mr.sub_category_id ?? null,
+        sub_category_name: mr.sub_category_name,
+        thickness_mm: mr.thickness_mm ?? '',
+        material_rate: mr.material_rate ?? '',
+        cutting_rate: mr.cutting_rate ?? '',
+      }));
+    } else {
+      this.customerMaterialRates = [];
+    }
   }
 
   private parseRatePayload(value: string): string | null {
@@ -933,8 +1097,19 @@ export class CustomerDetailComponent implements OnInit, OnDestroy {
     if (!customer?.id || !this.canManageCustomerRate()) return;
 
     this.savingRate.set(true);
+    const formattedRates = this.customerMaterialRates
+      .filter(r => r.material_id !== '' && r.material_id != null)
+      .map(r => ({
+        material_id: Number(r.material_id),
+        sub_category_id: (r.sub_category_id !== null && r.sub_category_id !== '') ? Number(r.sub_category_id) : null,
+        thickness_mm: (r.thickness_mm !== '' && r.thickness_mm != null) ? Number(r.thickness_mm) : null,
+        material_rate: (r.material_rate !== '' && r.material_rate != null) ? Number(r.material_rate) : null,
+        cutting_rate: (r.cutting_rate !== '' && r.cutting_rate != null) ? Number(r.cutting_rate) : null,
+      }));
+
     this.api.put<CustomerDetail>(`customers/${customer.id}`, {
       cutting_rate: this.parseRatePayload(this.editRates.cutting_rate),
+      material_rates: formattedRates,
     }).subscribe({
       next: (updated) => {
         this.customer.set(updated);
