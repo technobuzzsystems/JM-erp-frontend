@@ -30,9 +30,28 @@ import { resolveLandingRoute } from '../../core/utils/navigation.helper';
           
           <!-- Top Branding -->
           <div class="flex flex-col items-center mb-10">
-            <div class="relative mb-6 z-10">
-              <div class="absolute -inset-4 rounded-full bg-[#1D4ED8]/15 blur-2xl"></div>
-              <img src="/assets/images/login-logo.png?v=2" alt="Laser ERP" class="relative w-[112px] h-[112px] object-contain drop-shadow-[0_10px_18px_rgba(15,76,160,0.25)]">
+            <div class="relative mb-6 z-10 flex items-center justify-center">
+              <div class="absolute -inset-4 rounded-full bg-emerald-500/15 blur-2xl"></div>
+              <div class="relative w-24 h-24 rounded-2xl bg-gradient-to-br from-[#14263F] to-[#07101D] p-3.5 shadow-[0_12px_24px_rgba(7,16,29,0.35)] border border-emerald-500/25 flex items-center justify-center">
+                <svg class="w-full h-full" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <linearGradient id="loginLogoMark" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#6EE7B7"/>
+                      <stop offset="0.55" stop-color="#10B981"/>
+                      <stop offset="1" stop-color="#0D9488"/>
+                    </linearGradient>
+                    <radialGradient id="loginLogoGlow" cx="0.5" cy="0.5" r="0.5">
+                      <stop offset="0" stop-color="#A7F3D0" stop-opacity="0.9"/>
+                      <stop offset="1" stop-color="#10B981" stop-opacity="0"/>
+                    </radialGradient>
+                  </defs>
+                  <g fill="none" stroke="url(#loginLogoMark)" stroke-width="24" stroke-linejoin="miter" stroke-linecap="round" stroke-miterlimit="6">
+                    <path d="M62 168 V70 L128 142 L194 70 V172 Q194 204 158 204 H134"/>
+                  </g>
+                  <circle cx="194" cy="66" r="30" fill="url(#loginLogoGlow)"/>
+                  <path d="M194 40 L199 61 L220 66 L199 71 L194 92 L189 71 L168 66 L189 61 Z" fill="#FFFFFF"/>
+                </svg>
+              </div>
             </div>
             
             <h1 class="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent tracking-tight text-center">Laser ERP</h1>

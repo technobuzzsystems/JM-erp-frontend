@@ -161,8 +161,25 @@ export class SidebarIconComponent {
         <div class="flex flex-col h-full overflow-hidden">
         <!-- Sidebar Logo -->
         <div class="sidebar-logo h-[72px] px-6 flex items-center gap-3 border-b border-sidebar-hover shrink-0">
-          <div class="w-9 h-9 rounded-[10px] flex items-center justify-center shadow-sm shadow-black/30 shrink-0 overflow-hidden">
-            <img src="/assets/images/logo.png" alt="JM Laser Logo" class="w-full h-full object-contain">
+          <div class="w-9 h-9 rounded-[10px] flex items-center justify-center shadow-sm shadow-black/30 shrink-0 overflow-hidden bg-gradient-to-br from-[#14263F] to-[#07101D] border border-emerald-500/25">
+            <svg class="w-full h-full p-1" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="sidebarLogoMark" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#6EE7B7"/>
+                  <stop offset="0.55" stop-color="#10B981"/>
+                  <stop offset="1" stop-color="#0D9488"/>
+                </linearGradient>
+                <radialGradient id="sidebarLogoGlow" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#A7F3D0" stop-opacity="0.9"/>
+                  <stop offset="1" stop-color="#10B981" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <g fill="none" stroke="url(#sidebarLogoMark)" stroke-width="26" stroke-linejoin="miter" stroke-linecap="round" stroke-miterlimit="6">
+                <path d="M62 168 V70 L128 142 L194 70 V172 Q194 204 158 204 H134"/>
+              </g>
+              <circle cx="194" cy="66" r="30" fill="url(#sidebarLogoGlow)"/>
+              <path d="M194 40 L199 61 L220 66 L199 71 L194 92 L189 71 L168 66 L189 61 Z" fill="#FFFFFF"/>
+            </svg>
           </div>
           <div class="sidebar-brand-text flex flex-col justify-center mt-0.5 min-w-0">
             <h1 class="font-bold tracking-tight text-[15px] text-white leading-none mb-1">JM Laser ERP</h1>
