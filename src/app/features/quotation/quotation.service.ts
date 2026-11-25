@@ -40,6 +40,11 @@ export interface Quotation {
   cutting_cost?: number | null;
   punch_cost?: number | null;
   bending_cost?: number | null;
+  fabrication_cost?: number | null;
+  powder_coating_cost?: number | null;
+  welding_required?: boolean;
+  welding_type?: string | null;
+  welding_cost?: number | null;
   items: QuotationItem[];
 }
 
@@ -72,6 +77,11 @@ export interface ReportCalculation {
   cutting_cost: number;
   punch_cost: number;
   bending_cost: number;
+  fabrication_cost: number;
+  powder_coating_cost: number;
+  welding_required: boolean;
+  welding_type: string | null;
+  welding_cost: number;
   total_job_cost: number;
   formulas?: Record<string, string | null>;
   warnings?: string[];
@@ -99,10 +109,15 @@ export class QuotationService {
     return this.api.get<{ jobCards: JobCardOption[] }>('quotations/job-cards', { search });
   }
 
-  calculate(customerId: number, file: File, options?: { bendingCost?: number; customerProvidesMaterial?: boolean }) {
+  calculate(customerId: number, file: File, options?: { bendingCost?: number; fabricationCost?: number; powderCoatingCost?: number; weldingRequired?: boolean; weldingType?: string; weldingCost?: number; customerProvidesMaterial?: boolean }) {
     const body = new FormData();
     body.append('customer_id', String(customerId));
     body.append('bending_cost', String(options?.bendingCost || 0));
+    body.append('fabrication_cost', String(options?.fabricationCost || 0));
+    body.append('powder_coating_cost', String(options?.powderCoatingCost || 0));
+    body.append('welding_required', options?.weldingRequired ? 'true' : 'false');
+    body.append('welding_type', options?.weldingType || '');
+    body.append('welding_cost', String(options?.weldingCost || 0));
     body.append('customer_provides_material', options?.customerProvidesMaterial ? 'true' : 'false');
     body.append('file', file);
     return this.api.uploadFile<ReportCalculation>('quotations/calculate', body);
@@ -120,6 +135,11 @@ export class QuotationService {
     extra_amount: number;
     discount_amount?: number;
     bending_cost: number;
+    fabrication_cost: number;
+    powder_coating_cost: number;
+    welding_required: boolean;
+    welding_type: string;
+    welding_cost: number;
     customer_provides_material: boolean;
   }, file: File) {
     const body = new FormData();
@@ -134,6 +154,11 @@ export class QuotationService {
     body.append('extra_amount', String(fields.extra_amount || 0));
     body.append('discount_amount', String(fields.discount_amount || 0));
     body.append('bending_cost', String(fields.bending_cost || 0));
+    body.append('fabrication_cost', String(fields.fabrication_cost || 0));
+    body.append('powder_coating_cost', String(fields.powder_coating_cost || 0));
+    body.append('welding_required', fields.welding_required ? 'true' : 'false');
+    body.append('welding_type', fields.welding_type || '');
+    body.append('welding_cost', String(fields.welding_cost || 0));
     body.append('customer_provides_material', fields.customer_provides_material ? 'true' : 'false');
     body.append('file', file);
     return this.api.uploadFile<Quotation>('quotations/from-report', body);
