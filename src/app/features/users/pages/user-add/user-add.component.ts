@@ -16,7 +16,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { BreadcrumbComponent } from '../../../../shared/components/breadcrumb/breadcrumb.component';
 import { PageBackNavComponent } from '../../../../shared/components/page-back-nav/page-back-nav.component';
 
-type UserAddControlName = 'full_name' | 'username' | 'email' | 'password' | 'role_id' | 'status';
+type UserAddControlName = 'full_name' | 'username' | 'email' | 'mobile' | 'password' | 'role_id' | 'status';
 
 @Component({
   selector: 'app-user-add',
@@ -66,6 +66,10 @@ export class UserAddComponent implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.email, Validators.maxLength(255)],
     }),
+    mobile: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.pattern(/^$|^[+0-9\s-]{10,16}$/)],
+    }),
     password: new FormControl(createEmptyUserPayload().password, {
       nonNullable: true,
       validators: [
@@ -105,7 +109,7 @@ export class UserAddComponent implements OnInit {
       return;
     }
 
-    const { full_name, username, email, password, role_id, status } = this.form.getRawValue();
+    const { full_name, username, email, mobile, password, role_id, status } = this.form.getRawValue();
     if (!role_id) {
       this.form.controls.role_id.markAsTouched();
       return;
@@ -118,6 +122,7 @@ export class UserAddComponent implements OnInit {
         full_name: full_name.trim(),
         username: username.trim(),
         email: email.trim().toLowerCase(),
+        mobile: mobile.trim() || null,
         password,
         role_id: Number(role_id),
         status,

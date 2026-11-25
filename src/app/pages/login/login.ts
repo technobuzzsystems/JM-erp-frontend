@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -6,6 +6,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ApiService } from '../../core/services/api.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { resolveLandingRoute } from '../../core/utils/navigation.helper';
+import { LASER_ERP_LOGO } from './laser-logo.data';
 
 @Component({
   selector: 'app-login',
@@ -32,26 +33,7 @@ import { resolveLandingRoute } from '../../core/utils/navigation.helper';
           <div class="flex flex-col items-center mb-10">
             <div class="relative mb-6 z-10 flex items-center justify-center">
               <div class="absolute -inset-4 rounded-full bg-emerald-500/15 blur-2xl"></div>
-              <div class="relative w-24 h-24 rounded-2xl bg-gradient-to-br from-[#14263F] to-[#07101D] p-3.5 shadow-[0_12px_24px_rgba(7,16,29,0.35)] border border-emerald-500/25 flex items-center justify-center">
-                <svg class="w-full h-full" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <defs>
-                    <linearGradient id="loginLogoMark" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stop-color="#6EE7B7"/>
-                      <stop offset="0.55" stop-color="#10B981"/>
-                      <stop offset="1" stop-color="#0D9488"/>
-                    </linearGradient>
-                    <radialGradient id="loginLogoGlow" cx="0.5" cy="0.5" r="0.5">
-                      <stop offset="0" stop-color="#A7F3D0" stop-opacity="0.9"/>
-                      <stop offset="1" stop-color="#10B981" stop-opacity="0"/>
-                    </radialGradient>
-                  </defs>
-                  <g fill="none" stroke="url(#loginLogoMark)" stroke-width="24" stroke-linejoin="miter" stroke-linecap="round" stroke-miterlimit="6">
-                    <path d="M62 168 V70 L128 142 L194 70 V172 Q194 204 158 204 H134"/>
-                  </g>
-                  <circle cx="194" cy="66" r="30" fill="url(#loginLogoGlow)"/>
-                  <path d="M194 40 L199 61 L220 66 L199 71 L194 92 L189 71 L168 66 L189 61 Z" fill="#FFFFFF"/>
-                </svg>
-              </div>
+              <img [src]="laserLogo" alt="Laser ERP" class="relative w-28 h-28 object-contain drop-shadow-[0_10px_22px_rgba(16,185,129,0.22)]">
             </div>
             
             <h1 class="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent tracking-tight text-center">Laser ERP</h1>
@@ -59,6 +41,7 @@ import { resolveLandingRoute } from '../../core/utils/navigation.helper';
             <p class="text-sm text-gray-500 mt-4 text-center font-medium">Secure access to your manufacturing workspace</p>
           </div>
 
+          @if (loginMode() === 'password') {
           <!-- Form -->
           <form (ngSubmit)="onSubmit()" class="space-y-6">
             
@@ -127,6 +110,65 @@ import { resolveLandingRoute } from '../../core/utils/navigation.helper';
               <svg *ngIf="!loading()" class="w-5 h-5 group-hover:translate-x-1 transition-transform relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
             </button>
           </form>
+          <button type="button" (click)="showOtpLogin()" class="mt-5 w-full text-sm font-semibold text-[#10B981] hover:text-[#059669] transition-colors">
+            Login with OTP
+          </button>
+          } @else {
+          <form (ngSubmit)="otpStep() === 'mobile' ? sendOtp() : verifyOtp()" class="space-y-6">
+            @if (otpStep() === 'mobile') {
+              <div class="relative group">
+                <input type="tel"
+                       [(ngModel)]="mobile"
+                       name="mobile"
+                       required
+                       maxlength="16"
+                       placeholder=" "
+                       autocomplete="tel"
+                       class="block w-full h-[56px] px-4 rounded-[12px] border border-gray-200 bg-white text-gray-900 focus:outline-none focus:border-[#10B981] focus:ring-4 focus:ring-[#10B981]/15 transition-all peer text-base shadow-sm">
+                <label class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none transition-all peer-focus:-translate-y-[38px] peer-focus:text-xs peer-focus:text-[#10B981] peer-focus:font-semibold peer-[:not(:placeholder-shown)]:-translate-y-[38px] peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:font-semibold px-1.5 bg-white z-10 rounded-sm">
+                  Registered mobile number
+                </label>
+              </div>
+              <button type="submit"
+                      [disabled]="loading()"
+                      class="w-full h-[56px] rounded-[12px] bg-gradient-to-r from-[#10B981] to-[#059669] text-white font-semibold text-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed">
+                <span *ngIf="loading()" class="w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin"></span>
+                <span *ngIf="!loading()">Send OTP</span>
+              </button>
+            } @else {
+              <p class="text-sm text-gray-500 text-center">Enter the 6-digit code sent to {{ mobile }}</p>
+              <div class="relative group">
+                <input type="text"
+                       [(ngModel)]="otpCode"
+                       name="otpCode"
+                       required
+                       maxlength="6"
+                       inputmode="numeric"
+                       placeholder=" "
+                       autocomplete="one-time-code"
+                       class="block w-full h-[56px] px-4 tracking-[0.4em] text-center rounded-[12px] border border-gray-200 bg-white text-gray-900 focus:outline-none focus:border-[#10B981] focus:ring-4 focus:ring-[#10B981]/15 transition-all peer text-base shadow-sm">
+                <label class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none transition-all peer-focus:-translate-y-[38px] peer-focus:text-xs peer-focus:text-[#10B981] peer-focus:font-semibold peer-[:not(:placeholder-shown)]:-translate-y-[38px] peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:font-semibold px-1.5 bg-white z-10 rounded-sm">
+                  OTP
+                </label>
+              </div>
+              <button type="submit"
+                      [disabled]="loading()"
+                      class="w-full h-[56px] rounded-[12px] bg-gradient-to-r from-[#10B981] to-[#059669] text-white font-semibold text-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed">
+                <span *ngIf="loading()" class="w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin"></span>
+                <span *ngIf="!loading()">Verify OTP &amp; Login</span>
+              </button>
+              <button type="button"
+                      (click)="sendOtp()"
+                      [disabled]="loading() || resendIn() > 0"
+                      class="w-full text-sm font-semibold text-[#10B981] disabled:text-gray-400 disabled:cursor-not-allowed">
+                {{ resendIn() > 0 ? 'Resend OTP in ' + resendIn() + 's' : 'Resend OTP' }}
+              </button>
+            }
+          </form>
+          <button type="button" (click)="showPasswordLogin()" class="mt-5 w-full text-sm font-semibold text-gray-500 hover:text-gray-900 transition-colors">
+            Back to password login
+          </button>
+          }
         </div>
 
         <!-- Footer Information -->
@@ -194,7 +236,8 @@ import { resolveLandingRoute } from '../../core/utils/navigation.helper';
     }
   `]
 })
-export class LoginComponent {
+export class LoginComponent implements OnDestroy {
+  readonly laserLogo = LASER_ERP_LOGO;
   private readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
   private readonly notification = inject(NotificationService);
@@ -203,8 +246,30 @@ export class LoginComponent {
   username = '';
   password = '';
   rememberMe = false;
+  mobile = '';
+  otpCode = '';
   loading = signal<boolean>(false);
   showPassword = signal(false);
+  loginMode = signal<'password' | 'otp'>('password');
+  otpStep = signal<'mobile' | 'code'>('mobile');
+  resendIn = signal(0);
+  private resendTimer: ReturnType<typeof setInterval> | null = null;
+
+  ngOnDestroy(): void {
+    this.clearResendTimer();
+  }
+
+  showOtpLogin(): void {
+    this.loginMode.set('otp');
+    this.otpStep.set('mobile');
+    this.otpCode = '';
+    this.clearResendTimer();
+  }
+
+  showPasswordLogin(): void {
+    this.loginMode.set('password');
+    this.clearResendTimer();
+  }
 
   togglePasswordVisibility(): void {
     this.showPassword.update((visible) => !visible);
@@ -229,6 +294,77 @@ export class LoginComponent {
         this.notification.error(err.error?.error || 'Invalid credentials');
       }
     });
+  }
+
+  sendOtp() {
+    const digits = this.mobile.replace(/\D/g, '');
+    const normalized = digits.length === 12 && digits.startsWith('91')
+      ? digits.slice(2)
+      : digits.length === 11 && digits.startsWith('0')
+        ? digits.slice(1)
+        : digits;
+    if (!/^\d{10}$/.test(normalized)) {
+      this.notification.error('Enter a valid 10-digit mobile number');
+      return;
+    }
+
+    this.loading.set(true);
+    this.auth.requestLoginOtp(normalized).subscribe({
+      next: (res) => {
+        this.loading.set(false);
+        this.mobile = normalized;
+        this.otpStep.set('code');
+        this.notification.success(res?.message || 'If this number is registered, an OTP has been sent.');
+        this.startResendCountdown(res?.retry_after_seconds || 60);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.notification.error(err.error?.error || 'Unable to send OTP. Try again later.');
+      }
+    });
+  }
+
+  verifyOtp() {
+    if (!/^\d{6}$/.test(this.otpCode.trim())) {
+      this.notification.error('Enter the 6-digit OTP');
+      return;
+    }
+
+    this.loading.set(true);
+    this.auth.verifyLoginOtp(this.mobile, this.otpCode.trim()).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.notification.success('Logged in successfully!');
+        const destination = resolveLandingRoute(this.auth) ?? '/dashboard';
+        this.router.navigate([destination]);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.notification.error(err.error?.error || 'Invalid or expired OTP');
+      }
+    });
+  }
+
+  private startResendCountdown(seconds: number): void {
+    this.clearResendTimer();
+    this.resendIn.set(Math.max(0, seconds));
+    this.resendTimer = setInterval(() => {
+      const next = this.resendIn() - 1;
+      if (next <= 0) {
+        this.resendIn.set(0);
+        this.clearResendTimer();
+        return;
+      }
+      this.resendIn.set(next);
+    }, 1000);
+  }
+
+  private clearResendTimer(): void {
+    if (this.resendTimer) {
+      clearInterval(this.resendTimer);
+      this.resendTimer = null;
+    }
+    this.resendIn.set(0);
   }
 
   forgotPassword() {

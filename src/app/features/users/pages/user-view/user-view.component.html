@@ -46,6 +46,11 @@
         </div>
 
         <div class="detail-item">
+          <dt>Mobile</dt>
+          <dd class="detail-value">{{ currentUser.mobile || '—' }}</dd>
+        </div>
+
+        <div class="detail-item">
           <dt>Assigned Role</dt>
           <dd>
             <span class="role-badge">{{ displayUserRole(currentUser) }}</span>

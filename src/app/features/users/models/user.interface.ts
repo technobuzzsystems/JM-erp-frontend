@@ -20,6 +20,7 @@ export interface User {
   full_name: string;
   username: string;
   email: string;
+  mobile?: string | null;
   role: string;
   role_id: number;
   role_code?: string | null;
@@ -52,6 +53,7 @@ export interface UserCreatePayload {
   full_name: string;
   username: string;
   email: string;
+  mobile?: string | null;
   password: string;
   role_id: number;
   status?: UserStatus;
@@ -61,6 +63,7 @@ export interface UserUpdatePayload {
   full_name?: string;
   username?: string;
   email?: string;
+  mobile?: string | null;
   password?: string;
   role_id?: number;
   status?: UserStatus;

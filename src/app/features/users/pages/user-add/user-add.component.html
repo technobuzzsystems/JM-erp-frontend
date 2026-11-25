@@ -95,6 +95,21 @@
         </div>
 
         <div>
+          <label class="erp-label" for="user-mobile">Mobile</label>
+          <input
+            id="user-mobile"
+            type="tel"
+            class="erp-input"
+            formControlName="mobile"
+            placeholder="10-digit mobile number"
+            [class.border-rose-500]="isInvalid('mobile')"
+          />
+          @if (isInvalid('mobile')) {
+            <p class="field-error">Enter a valid 10-digit mobile number.</p>
+          }
+        </div>
+
+        <div>
           <label class="erp-label" for="user-password">
             Password <span class="text-rose-500">*</span>
           </label>

@@ -119,6 +119,24 @@ export class AuthService {
     );
   }
 
+  requestLoginOtp(mobile: string): Observable<{ message: string; retry_after_seconds: number }> {
+    return this.http.post<{ message: string; retry_after_seconds: number }>(
+      `${this.apiUrl}/otp/send`,
+      { mobile }
+    );
+  }
+
+  verifyLoginOtp(mobile: string, otp: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(
+      `${this.apiUrl}/otp/verify`,
+      { mobile, otp },
+      { withCredentials: true }
+    ).pipe(
+      tap(res => this.persistSession(res)),
+      switchMap(res => this.loadPermissionsFromApi().pipe(map(() => res)))
+    );
+  }
+
   ensurePermissionsLoaded(): Observable<boolean> {
     if (!this.isLoggedIn()) {
       return of(false);

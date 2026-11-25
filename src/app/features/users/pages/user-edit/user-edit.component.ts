@@ -22,6 +22,7 @@ type UserEditControlName =
   | 'full_name'
   | 'username'
   | 'email'
+  | 'mobile'
   | 'new_password'
   | 'role_id'
   | 'status';
@@ -77,6 +78,7 @@ export class UserEditComponent implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.email, Validators.maxLength(255)],
     }),
+    mobile: new FormControl('', { nonNullable: true }),
     new_password: new FormControl('', { nonNullable: true }),
     role_id: new FormControl<number | ''>('', {
       validators: [Validators.required],
@@ -189,6 +191,7 @@ export class UserEditComponent implements OnInit {
           full_name: user.full_name,
           username: user.username,
           email: user.email,
+          mobile: user.mobile || '',
           role_id: user.role_id,
           status: user.status,
         });
@@ -234,7 +237,7 @@ export class UserEditComponent implements OnInit {
   private saveUser(id: number): void {
     this.submitting.set(true);
 
-    const { full_name, username, email, new_password, role_id, status } = this.form.getRawValue();
+    const { full_name, username, email, mobile, new_password, role_id, status } = this.form.getRawValue();
     if (!role_id) {
       this.form.controls.role_id.markAsTouched();
       this.submitting.set(false);
@@ -245,6 +248,7 @@ export class UserEditComponent implements OnInit {
       full_name: full_name.trim(),
       username: username.trim(),
       email: email.trim().toLowerCase(),
+      mobile: mobile.trim(),
       role_id: Number(role_id),
       status,
     };
