@@ -3,6 +3,7 @@ import { Router, CanActivateFn } from '@angular/router';
 import { map } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
 import { resolveUnauthorizedRedirect } from '../utils/navigation.helper';
+import { isPlatformSupervisor } from '../constants/role.constants';
 
 export const permissionGuard = (requiredPermission: string | string[]): CanActivateFn => {
   return () => {
@@ -47,7 +48,7 @@ export const anyPermissionGuard: CanActivateFn = () => {
         return router.createUrlTree(['/login']);
       }
 
-      if (authService.permissions().length > 0) {
+      if (authService.permissions().length > 0 || isPlatformSupervisor(authService.currentUser())) {
         return true;
       }
 

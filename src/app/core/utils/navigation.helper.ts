@@ -1,5 +1,5 @@
 import { AuthService } from '../services/auth.service';
-import { canAccessJobCardRegister } from '../constants/role.constants';
+import { canAccessJobCardRegister, isPlatformSupervisor } from '../constants/role.constants';
 
 export interface LandingRouteOption {
   path: string;
@@ -7,7 +7,9 @@ export interface LandingRouteOption {
 }
 
 export const LANDING_ROUTE_OPTIONS: LandingRouteOption[] = [
-  { path: '/dashboard', canAccess: (auth) => auth.permissions().length > 0 },
+  { path: '/supervisor/businesses', canAccess: (auth) => isPlatformSupervisor(auth.currentUser()) },
+  { path: '/supervisor/features', canAccess: (auth) => isPlatformSupervisor(auth.currentUser()) },
+  { path: '/dashboard', canAccess: (auth) => auth.permissions().length > 0 || isPlatformSupervisor(auth.currentUser()) },
   { path: '/production/invoicing/pending', canAccess: (auth) => auth.hasPermission('production.invoicing.manage') },
   { path: '/production/dispatch/ready-for-dispatch', canAccess: (auth) => auth.hasPermission('production.dispatch.manage') || auth.hasPermission('production.dispatch.assign') || auth.hasPermission('production.dispatch.view') },
   { path: '/purchase-orders', canAccess: (auth) => auth.hasPermission('purchase_orders.view') },

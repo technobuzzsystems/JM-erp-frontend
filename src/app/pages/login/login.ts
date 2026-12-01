@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -6,7 +6,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ApiService } from '../../core/services/api.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { resolveLandingRoute } from '../../core/utils/navigation.helper';
-import { LASER_ERP_LOGO } from './laser-logo.data';
+import { FeatureService } from '../../core/services/feature.service';
 
 @Component({
   selector: 'app-login',
@@ -33,10 +33,10 @@ import { LASER_ERP_LOGO } from './laser-logo.data';
           <div class="flex flex-col items-center mb-10">
             <div class="relative mb-6 z-10 flex items-center justify-center">
               <div class="absolute -inset-4 rounded-full bg-emerald-500/15 blur-2xl"></div>
-              <img [src]="laserLogo" alt="Laser ERP" class="relative w-28 h-28 object-contain drop-shadow-[0_10px_22px_rgba(16,185,129,0.22)]">
+              <img src="/assets/images/laser-erp-logo.png" alt="LaserERP" class="relative w-28 h-28 object-contain drop-shadow-[0_10px_22px_rgba(16,185,129,0.22)]">
             </div>
             
-            <h1 class="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent tracking-tight text-center">Laser ERP</h1>
+            <h1 class="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent tracking-tight text-center">LaserERP</h1>
             <p class="text-[11px] font-bold text-[#10B981] uppercase tracking-[0.25em] mt-2 text-center">Enterprise Manufacturing</p>
             <p class="text-sm text-gray-500 mt-4 text-center font-medium">Secure access to your manufacturing workspace</p>
           </div>
@@ -110,7 +110,7 @@ import { LASER_ERP_LOGO } from './laser-logo.data';
               <svg *ngIf="!loading()" class="w-5 h-5 group-hover:translate-x-1 transition-transform relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
             </button>
           </form>
-          <button type="button" (click)="showOtpLogin()" class="mt-5 w-full text-sm font-semibold text-[#10B981] hover:text-[#059669] transition-colors">
+          <button *ngIf="otpLoginEnabled()" type="button" (click)="showOtpLogin()" class="mt-5 w-full text-sm font-semibold text-[#10B981] hover:text-[#059669] transition-colors">
             Login with OTP
           </button>
           } @else {
@@ -237,11 +237,16 @@ import { LASER_ERP_LOGO } from './laser-logo.data';
   `]
 })
 export class LoginComponent implements OnDestroy {
-  readonly laserLogo = LASER_ERP_LOGO;
   private readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
   private readonly notification = inject(NotificationService);
   private readonly router = inject(Router);
+  private readonly features = inject(FeatureService);
+  readonly otpLoginEnabled = computed(() => {
+    this.features.flags();
+    this.features.ready();
+    return this.features.isEnabled('OTP_LOGIN');
+  });
 
   username = '';
   password = '';

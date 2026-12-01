@@ -21,6 +21,7 @@ import { DesignerDashboardService } from '../../../core/services/designer-dashbo
 import { AdminNotificationService, AdminNotification } from '../../../core/services/admin-notification.service';
 import { presentAlertNotification, relativeTimeLabel } from '../../../core/utils/alert-notification';
 import { CustomerPrivacyService } from '../../../core/services/customer-privacy.service';
+import { FeatureService } from '../../../core/services/feature.service';
 
 import {
   LucideLayoutDashboard, LucideInbox, LucideUsers, LucideClipboardList, LucideSettings, LucideTrendingUp, LucideUserCog, LucideShield, LucideLock, 
@@ -35,6 +36,7 @@ interface MenuItem {
   iconClass: string;
   exact?: boolean;
   permission?: string | string[];
+  featureKey?: string;
   children?: MenuItem[];
   isHeader?: boolean;
   isIndented?: boolean;
@@ -161,12 +163,12 @@ export class SidebarIconComponent {
         <div class="flex flex-col h-full overflow-hidden">
         <!-- Sidebar Logo -->
         <div class="sidebar-logo h-[72px] px-6 flex items-center gap-3 border-b border-sidebar-hover shrink-0">
-          <div class="w-9 h-9 rounded-[10px] flex items-center justify-center shadow-sm shadow-black/30 shrink-0 overflow-hidden">
-            <img src="/assets/images/logo.png" alt="JM Laser Logo" class="w-full h-full object-contain">
+          <div class="w-9 h-9 rounded-[10px] flex items-center justify-center shadow-sm shadow-black/30 shrink-0 overflow-hidden bg-white">
+            <img [src]="brandLogo()" [alt]="brandTitle()" class="w-full h-full object-contain">
           </div>
           <div class="sidebar-brand-text flex flex-col justify-center mt-0.5 min-w-0">
-            <h1 class="font-bold tracking-tight text-[15px] text-white leading-none mb-1">JM Laser ERP</h1>
-            <p class="text-[10px] font-bold tracking-widest text-primary-400 uppercase leading-none">Enterprise</p>
+            <h1 class="font-bold tracking-tight text-[15px] text-white leading-none mb-1 truncate">{{ brandTitle() }}</h1>
+            <p class="text-[10px] font-bold tracking-widest text-primary-400 uppercase leading-none">{{ brandSubtitle() }}</p>
           </div>
         </div>
 
@@ -303,7 +305,7 @@ export class SidebarIconComponent {
                   }
                 } @else {
                   <span class="text-gray-900 text-base font-bold">{{ getPageTitle() }}</span>
-                  <p class="text-[11px] text-gray-500 mt-0.5 uppercase tracking-wider font-bold">JM Laser ERP</p>
+                  <p class="text-[11px] text-gray-500 mt-0.5 uppercase tracking-wider font-bold">{{ brandTitle() }}</p>
                 }
               </div>
 
@@ -586,9 +588,13 @@ export class LayoutComponent implements OnInit, OnDestroy {
   globalSearchResults: GlobalSearchResult[] = [];
   private searchSubject = new Subject<string>();
   private globalSearchService = inject(GlobalSearchService);
+  private readonly features = inject(FeatureService);
 
   menuSections = computed(() => {
     this.auth.permissions();
+    this.auth.currentUser();
+    this.features.flags();
+    this.features.ready();
     return this.buildMenuSections();
   });
 
@@ -602,6 +608,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.privacy.load().subscribe();
+    this.auth.refreshStoredProfile();
     this.restoreSidebarCollapsed();
     this.autoExpandActiveGroup(this.router.url);
     this.routerSub = this.router.events
@@ -724,7 +731,24 @@ export class LayoutComponent implements OnInit, OnDestroy {
         }
       }
     }
-    return 'JM Laser ERP';
+    return 'LaserERP';
+  }
+
+  brandTitle(): string {
+    if (this.features.isSupervisor()) {
+      return 'LaserERP';
+    }
+    return this.auth.currentUser()?.organization_name || 'LaserERP';
+  }
+
+  brandSubtitle(): string {
+    return this.features.isSupervisor() ? 'Platform Supervisor' : 'Enterprise';
+  }
+
+  brandLogo(): string {
+    return this.features.isSupervisor()
+      ? '/assets/images/laser-erp-logo.png'
+      : '/assets/images/logo.png';
   }
 
   ngOnDestroy() {
@@ -741,6 +765,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
         iconClass: '',
         exact: false,
         permission: 'purchase_orders.view',
+        featureKey: 'PURCHASE_ORDERS',
       },
       {
         label: 'Unit Master',
@@ -757,6 +782,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
         iconClass: '',
         exact: false,
         permission: 'vendors.view',
+        featureKey: 'VENDORS',
       },
       {
         label: 'Item Master',
@@ -844,6 +870,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
         iconClass: '',
         exact: false,
         permission: item.permission,
+        featureKey: this.featureKeyForPath(item.path),
       }))
       .filter((item) => this.canShowMenuItem(item));
   }
@@ -983,7 +1010,8 @@ export class LayoutComponent implements OnInit, OnDestroy {
       })).filter(item => this.canShowMenuItem(item))
     );
 
-    if (!children.length) {
+    const visibleChildren = this.withoutEmptyHeaders(children);
+    if (!visibleChildren.some((item) => !item.isHeader)) {
       return null;
     }
 
@@ -991,7 +1019,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
       label: 'Production Workflow',
       icon: '📁',
       iconClass: '',
-      children,
+      children: visibleChildren,
     };
   }
 
@@ -1043,14 +1071,68 @@ export class LayoutComponent implements OnInit, OnDestroy {
     const sections: MenuSection[] = [];
     if (mainItems.length > 0) sections.push({ title: 'Main', items: mainItems });
     if (prodItems.length > 0) sections.push({ title: 'Production', items: prodItems });
+    if (this.features.isSupervisor()) {
+      adminItems.unshift(
+        {
+          label: 'Businesses',
+          path: '/supervisor/businesses',
+          icon: '🏢',
+          iconClass: '',
+          exact: true,
+        },
+        {
+          label: 'Feature Control',
+          path: '/supervisor/features',
+          icon: '🛠️',
+          iconClass: '',
+          exact: true,
+        },
+      );
+    }
+
     if (adminItems.length > 0) sections.push({ title: 'Administration', items: adminItems });
 
     return sections;
   }
 
+  private featureKeyForPath(path: string): string | undefined {
+    if (path.startsWith('/inquiries')) return 'INQUIRY';
+    if (path.startsWith('/quotations')) return 'QUOTATION';
+    if (path.startsWith('/job-cards')) return 'JOB_CARD';
+    if (path.startsWith('/sheet-inventory')) return 'SHEET_INVENTORY';
+    if (path.startsWith('/customer-inventory')) return 'CUSTOMER_INVENTORY';
+    if (path.startsWith('/purchase-orders')) return 'PURCHASE_ORDERS';
+    if (path.startsWith('/vendors')) return 'VENDORS';
+    if (path.startsWith('/email-')) return 'EMAIL_NOTIFICATIONS';
+    if (path.startsWith('/production/cutting-qc') || path.includes('/cutting-qc') || path.includes('cutting-quality')) return 'CUTTING_QC';
+    if (path.startsWith('/production/bending-qc') || path.includes('/bending-qc') || path.includes('bending-quality')) return 'BENDING_QC';
+    if (path.startsWith('/production/bending')) return 'BENDING_WORKFLOW';
+    if (path.startsWith('/production/cutting') || path.startsWith('/production/pending')) return 'CUTTING_WORKFLOW';
+    if (path.startsWith('/production/charges')) return 'CHARGES_WORKFLOW';
+    if (path.startsWith('/production/invoicing')) return 'INVOICING_WORKFLOW';
+    if (path.startsWith('/production/dispatch')) return 'DISPATCH_WORKFLOW';
+    return undefined;
+  }
+
+  private withoutEmptyHeaders(items: MenuItem[]): MenuItem[] {
+    return items.filter((item, index) => {
+      if (!item.isHeader) return true;
+      for (let next = index + 1; next < items.length; next += 1) {
+        if (items[next].isHeader) return false;
+        return true;
+      }
+      return false;
+    });
+  }
+
   private canShowMenuItem(item: MenuItem): boolean {
+    const featureKey = item.featureKey || (item.path ? this.featureKeyForPath(item.path) : undefined);
+    if (featureKey && !this.features.isEnabled(featureKey)) {
+      return false;
+    }
+
     if (!item.permission) {
-      return this.auth.permissions().length > 0;
+      return this.auth.permissions().length > 0 || this.features.isSupervisor();
     }
 
     const codes = Array.isArray(item.permission) ? item.permission : [item.permission];

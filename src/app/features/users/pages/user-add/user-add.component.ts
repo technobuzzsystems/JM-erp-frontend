@@ -148,7 +148,7 @@ export class UserAddComponent implements OnInit {
   private loadActiveRoles(): void {
     this.userService.getActiveRoles().subscribe({
       next: (res) => {
-        this.activeRoles.set(res.roles);
+        this.activeRoles.set(res.roles.filter((role) => role.role_code !== 'ADMIN'));
         this.loadingRoles.set(false);
       },
       error: (err) => {

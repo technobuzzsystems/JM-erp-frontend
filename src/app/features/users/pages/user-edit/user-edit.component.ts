@@ -212,7 +212,7 @@ export class UserEditComponent implements OnInit {
   private loadRoleOptions(currentRoleId: number, currentRoleName: string, currentRoleCode?: string): void {
     this.userService.getActiveRoles().subscribe({
       next: (res) => {
-        const roles = [...res.roles];
+        const roles = res.roles.filter((role) => role.role_code !== 'ADMIN' || role.id === currentRoleId);
         const hasCurrent = roles.some((role) => role.id === currentRoleId);
 
         if (!hasCurrent && currentRoleId) {

@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, Injector, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap, catchError, map, switchMap, shareReplay } from 'rxjs/operators';
 import { Observable, throwError, of } from 'rxjs';
@@ -14,6 +14,7 @@ export interface UserProfile {
   role: string;
   role_id?: number | null;
   role_code?: string | null;
+  organization_name?: string | null;
   status?: string;
   created_at?: string;
   updated_at?: string;
@@ -49,6 +50,7 @@ const PERMISSIONS_KEY = 'permissions';
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly injector = inject(Injector);
   private readonly apiUrl = `${environment.apiBaseUrl}/auth`;
   private readonly refreshMarginMs = 5 * 60 * 1000;
 
@@ -254,6 +256,16 @@ export class AuthService {
     return this.http.get<UserProfile>(`${this.apiUrl}/profile`);
   }
 
+  refreshStoredProfile(): void {
+    if (!this.token()) return;
+    this.getProfile().subscribe({
+      next: (user) => {
+        this.currentUser.set(user);
+        localStorage.setItem(USER_KEY, JSON.stringify(user));
+      },
+    });
+  }
+
   updateProfile(payload: { full_name: string; email: string }): Observable<{ message: string; user: UserProfile }> {
     return this.http.put<{ message: string; user: UserProfile }>(`${this.apiUrl}/profile`, payload).pipe(
       tap(res => {
@@ -301,6 +313,16 @@ export class AuthService {
       this.currentUser.set(res.user);
       localStorage.setItem(USER_KEY, JSON.stringify(res.user));
     }
+
+    this.refreshFeatureFlags();
+  }
+
+  private refreshFeatureFlags(): void {
+    queueMicrotask(() => {
+      import('./feature.service').then(({ FeatureService }) => {
+        this.injector.get(FeatureService).refresh().subscribe();
+      });
+    });
   }
 
   private scheduleAccessTokenRefresh(token: string): void {

@@ -44,6 +44,12 @@ export function isAdminRole(user: RoleIdentity | null | undefined): boolean {
   return normalizeRoleKey(user.role) === 'admin';
 }
 
+export function isPlatformSupervisor(user: RoleIdentity | null | undefined): boolean {
+  if (!user) return false;
+  if (user.role_code?.trim().toUpperCase() === 'SUPERVISOR') return true;
+  return normalizeRoleKey(user.role) === 'platform supervisor';
+}
+
 export function isDispatchSupervisorRole(user: RoleIdentity | null | undefined): boolean {
   if (!user) return false;
   if (user.role_code?.trim().toUpperCase() === 'DISPATCH_SUPERVISOR') return true;

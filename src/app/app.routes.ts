@@ -1,11 +1,67 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { featureGuard } from './core/guards/feature.guard';
 import { homeRedirectGuard } from './core/guards/role.guard';
+import { supervisorGuard } from './core/guards/supervisor.guard';
 import { anyPermissionGuard, permissionGuard } from './core/guards/permission.guard';
 import { rolePermissionsUnsavedGuard } from './core/guards/unsaved-changes.guard';
 import { JOB_CARD_REGISTER_PERMISSION, JOB_CARD_VIEW_PERMISSIONS } from './core/constants/role.constants';
 
-export const routes: Routes = [
+const FEATURE_ROUTE_RULES: Array<[RegExp, string]> = [
+  [/^job-cards\/:id\/production-report$/, 'PRODUCTION_REPORT_OCR'],
+  [/^production-report\//, 'PRODUCTION_REPORT_OCR'],
+  [/^quotations(\/|$)/, 'QUOTATION'],
+  [/^inquiries(\/|$)/, 'INQUIRY'],
+  [/^qc-blocked-jobs(\/|$)/, 'JOB_CARD'],
+  [/^job-cards(\/|$)/, 'JOB_CARD'],
+  [/^sheet-inventory(\/|$)/, 'SHEET_INVENTORY'],
+  [/^customer-inventory(\/|$)/, 'CUSTOMER_INVENTORY'],
+  [/^vendors(\/|$)/, 'VENDORS'],
+  [/^purchase-orders(\/|$)/, 'PURCHASE_ORDERS'],
+  [/^email-(settings|history)(\/|$)/, 'EMAIL_NOTIFICATIONS'],
+  [/^production\/job-cards\/:id\/cutting-/, 'CUTTING_QC'],
+  [/^production\/quality-check-reports\//, 'CUTTING_QC'],
+  [/^production\/cutting-qc(\/|$)/, 'CUTTING_QC'],
+  [/^production\/job-cards\/:id\/bending-/, 'BENDING_QC'],
+  [/^production\/bending-quality-check-reports\//, 'BENDING_QC'],
+  [/^production\/bending-qc-reports\//, 'BENDING_QC'],
+  [/^production\/bending-qc(\/|$)/, 'BENDING_QC'],
+  [/^production\/bending(\/|$)/, 'BENDING_WORKFLOW'],
+  [/^production\/cutting(\/|$)/, 'CUTTING_WORKFLOW'],
+  [/^production\/pending(\/|$)/, 'CUTTING_WORKFLOW'],
+  [/^production\/job-cards\/:id\/manage$/, 'CUTTING_WORKFLOW'],
+  [/^production\/charges(\/|$)/, 'CHARGES_WORKFLOW'],
+  [/^production\/invoicing(\/|$)/, 'INVOICING_WORKFLOW'],
+  [/^production\/dispatch(\/|$)/, 'DISPATCH_WORKFLOW'],
+  [/^invoices(\/|$)/, 'INVOICING_WORKFLOW'],
+  [/^print-challan\//, 'DISPATCH_WORKFLOW'],
+];
+
+function featureKeyForRoute(path: string): string | null {
+  for (const [pattern, featureKey] of FEATURE_ROUTE_RULES) {
+    if (pattern.test(path)) return featureKey;
+  }
+  return null;
+}
+
+function applyFeatureGuards(routeList: Routes): Routes {
+  return routeList.map((route) => {
+    const next: Route = { ...route };
+    if (next.children) {
+      next.children = applyFeatureGuards(next.children);
+    }
+    if (!next.path || next.redirectTo || !next.loadComponent) {
+      return next;
+    }
+    const featureKey = featureKeyForRoute(next.path);
+    if (!featureKey) return next;
+    next.canActivate = [...(next.canActivate ?? []), featureGuard];
+    next.data = { ...(next.data ?? {}), featureKey };
+    return next;
+  });
+}
+
+const appRoutes: Routes = [
   {
     path: 'login',
     loadComponent: () => import('./pages/login/login').then(m => m.LoginComponent)
@@ -514,6 +570,22 @@ export const routes: Routes = [
           )
       },
       {
+        path: 'supervisor/businesses',
+        canActivate: [supervisorGuard],
+        loadComponent: () =>
+          import('./features/supervisor/pages/businesses/businesses.component').then(
+            m => m.BusinessesComponent
+          )
+      },
+      {
+        path: 'supervisor/features',
+        canActivate: [supervisorGuard],
+        loadComponent: () =>
+          import('./features/supervisor/pages/feature-control/feature-control.component').then(
+            m => m.FeatureControlComponent
+          )
+      },
+      {
         path: 'print-challan/:id',
         loadComponent: () =>
           import('./features/dispatch-workflow/pages/challan-print-page/challan-print-page.component').then(
@@ -534,3 +606,5 @@ export const routes: Routes = [
     redirectTo: 'login'
   }
 ];
+
+export const routes: Routes = applyFeatureGuards(appRoutes);
