@@ -128,6 +128,30 @@ interface CustomerOption {
                 </div>
               </div>
             </div>
+            <div *ngIf="missingRatePrompt()" class="rounded-xl border border-amber-200 bg-amber-50/90 p-4 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <p class="text-xs font-bold text-amber-900">
+                    Cutting rate missing for {{ missingRatePrompt()!.material_name }}{{ missingRatePrompt()!.thickness_mm ? ' (' + missingRatePrompt()!.thickness_mm + ' mm)' : '' }}
+                  </p>
+                  <p class="text-[11px] text-amber-800 mt-0.5">
+                    No material rate is configured for {{ missingRatePrompt()!.customer_name }}. Enter the cutting rate below and click Calculate quotation.
+                  </p>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="w-full sm:w-44">
+                  <label class="block text-[11px] font-semibold text-amber-900 mb-1">Cutting Rate (₹) *</label>
+                  <input type="number" min="0" step="0.0001" [(ngModel)]="inlineCuttingRate" name="inlineCuttingRate"
+                         class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                         placeholder="e.g. 0.02">
+                </div>
+                <label class="flex items-center gap-2 text-xs font-medium text-amber-900 sm:mt-5 cursor-pointer">
+                  <input type="checkbox" [(ngModel)]="saveInlineCuttingRate" name="saveInlineCuttingRate" class="h-4 w-4 accent-emerald-600">
+                  Save this rate for {{ missingRatePrompt()!.customer_name }}
+                </label>
+              </div>
+            </div>
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" *ngIf="!quotationId">
               <p class="text-xs text-slate-500">The quotation amount includes the report plus any charges entered above.</p>
               <button type="button" (click)="calculate()" [disabled]="calculating()"
@@ -324,6 +348,9 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
   customerResults = signal<CustomerOption[]>([]);
   cost = signal<ReportCalculation | null>(null);
   costWarning = signal('');
+  missingRatePrompt = signal<{ material_name: string; thickness_mm: number | null; customer_name: string } | null>(null);
+  inlineCuttingRate: number | null = null;
+  saveInlineCuttingRate = true;
 
   customerId: number | null = null;
   reportFile: File | null = null;
@@ -378,6 +405,8 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
     const file = input.files && input.files[0] ? input.files[0] : null;
     this.reportFile = file;
     this.cost.set(null);
+    this.missingRatePrompt.set(null);
+    this.inlineCuttingRate = null;
     this.setReportPreview(file);
   }
 
@@ -406,6 +435,8 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
     this.reportFile = null;
     this.cost.set(null);
     this.costWarning.set('');
+    this.missingRatePrompt.set(null);
+    this.inlineCuttingRate = null;
     this.revokeReportPreview();
     input.value = '';
   }
@@ -442,6 +473,12 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
       this.notification.error('Select Only welding or Laser welding.');
       return;
     }
+    const typedRate = Number(this.inlineCuttingRate);
+    const hasInlineRate = Number.isFinite(typedRate) && typedRate > 0;
+    if (this.missingRatePrompt() && !hasInlineRate) {
+      this.notification.error('Enter a valid cutting rate (greater than 0) to calculate.');
+      return;
+    }
     this.calculating.set(true);
     this.costWarning.set('');
     this.quotationsApi.calculate(this.customerId, this.reportFile, {
@@ -452,9 +489,12 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
       weldingType: this.weldingRequired ? this.weldingType : '',
       weldingCost: this.weldingRequired ? (Number(this.weldingCost) || 0) : 0,
       customerProvidesMaterial: this.customerProvidesMaterial,
+      cuttingRate: hasInlineRate ? typedRate : undefined,
+      saveCuttingRate: hasInlineRate && this.missingRatePrompt() ? this.saveInlineCuttingRate : false,
     }).subscribe({
       next: (result) => {
         this.calculating.set(false);
+        this.missingRatePrompt.set(null);
         this.cost.set(result);
         this.customerId = result.customer_id;
         if (!this.customerName) this.customerName = result.customer_name;
@@ -471,6 +511,10 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.calculating.set(false);
+        if (err?.error?.code === 'MISSING_CUSTOMER_MATERIAL_RATE' && err?.error?.details) {
+          this.cost.set(null);
+          this.missingRatePrompt.set(err.error.details);
+        }
         this.notification.error(err?.error?.error || 'Could not calculate the quotation from this report.');
       },
     });
@@ -496,6 +540,8 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
     this.customerGst = customer.gst_number || '';
     this.customerResults.set([]);
     this.cost.set(null);
+    this.missingRatePrompt.set(null);
+    this.inlineCuttingRate = null;
   }
 
   addItem() {
@@ -566,6 +612,7 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
         welding_type: this.weldingRequired ? this.weldingType : '',
         welding_cost: this.weldingRequired ? (Number(this.weldingCost) || 0) : 0,
         customer_provides_material: this.customerProvidesMaterial,
+        cutting_rate: this.inlineCuttingRate && Number(this.inlineCuttingRate) > 0 ? Number(this.inlineCuttingRate) : undefined,
       }, this.reportFile).subscribe({
         next: (quotation) => {
           this.saving.set(false);
