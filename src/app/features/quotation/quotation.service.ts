@@ -109,7 +109,7 @@ export class QuotationService {
     return this.api.get<{ jobCards: JobCardOption[] }>('quotations/job-cards', { search });
   }
 
-  calculate(customerId: number, file: File, options?: { bendingCost?: number; fabricationCost?: number; powderCoatingCost?: number; weldingRequired?: boolean; weldingType?: string; weldingCost?: number; customerProvidesMaterial?: boolean }) {
+  calculate(customerId: number, file: File, options?: { bendingCost?: number; fabricationCost?: number; powderCoatingCost?: number; weldingRequired?: boolean; weldingType?: string; weldingCost?: number; customerProvidesMaterial?: boolean; cuttingRate?: number; saveCuttingRate?: boolean }) {
     const body = new FormData();
     body.append('customer_id', String(customerId));
     body.append('bending_cost', String(options?.bendingCost || 0));
@@ -119,6 +119,12 @@ export class QuotationService {
     body.append('welding_type', options?.weldingType || '');
     body.append('welding_cost', String(options?.weldingCost || 0));
     body.append('customer_provides_material', options?.customerProvidesMaterial ? 'true' : 'false');
+    if (options?.cuttingRate != null && options.cuttingRate > 0) {
+      body.append('cutting_rate', String(options.cuttingRate));
+    }
+    if (options?.saveCuttingRate) {
+      body.append('save_cutting_rate', 'true');
+    }
     body.append('file', file);
     return this.api.uploadFile<ReportCalculation>('quotations/calculate', body);
   }
@@ -141,6 +147,8 @@ export class QuotationService {
     welding_type: string;
     welding_cost: number;
     customer_provides_material: boolean;
+    cutting_rate?: number;
+    save_cutting_rate?: boolean;
   }, file: File) {
     const body = new FormData();
     body.append('customer_id', String(fields.customer_id));
@@ -160,6 +168,12 @@ export class QuotationService {
     body.append('welding_type', fields.welding_type || '');
     body.append('welding_cost', String(fields.welding_cost || 0));
     body.append('customer_provides_material', fields.customer_provides_material ? 'true' : 'false');
+    if (fields.cutting_rate != null && fields.cutting_rate > 0) {
+      body.append('cutting_rate', String(fields.cutting_rate));
+    }
+    if (fields.save_cutting_rate) {
+      body.append('save_cutting_rate', 'true');
+    }
     body.append('file', file);
     return this.api.uploadFile<Quotation>('quotations/from-report', body);
   }
