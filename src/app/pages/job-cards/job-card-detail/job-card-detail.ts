@@ -547,7 +547,32 @@ import { CustomerNamePipe } from '../../../core/pipes/customer-name.pipe';
               </div>
             </div>
 
-            <div *ngIf="customerRateErrors().length" class="rounded-lg bg-rose-50 border border-rose-200 p-2 text-rose-700 text-[10px] space-y-1">
+            <div *ngIf="missingCuttingRate() as missingRate" class="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-amber-900 text-[10px] space-y-2">
+              <div>
+                <p class="font-bold">
+                  Cutting rate missing for {{ missingRate.material_name }}{{ missingRate.thickness_mm ? ' (' + missingRate.thickness_mm + ' mm)' : '' }}
+                </p>
+                <p class="text-amber-800 mt-0.5">
+                  No material rate is configured for {{ missingRate.customer_name }}. Enter the cutting rate below to calculate.
+                </p>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-amber-900 mb-1">Cutting Rate (₹) *</label>
+                <input type="number" min="0" step="0.0001" [(ngModel)]="inlineCuttingRate" name="inlineCuttingRate"
+                       class="w-full px-2 py-1.5 rounded border border-amber-300 bg-white text-xs outline-none focus:border-emerald-500"
+                       placeholder="e.g. 0.02" />
+              </div>
+              <label class="flex items-center gap-1.5 text-[10px] font-medium text-amber-900 cursor-pointer">
+                <input type="checkbox" [(ngModel)]="saveInlineCuttingRate" name="saveInlineCuttingRate" class="h-3.5 w-3.5 accent-emerald-600" />
+                Save this rate for {{ missingRate.customer_name }}
+              </label>
+              <button type="button" (click)="applyInlineCuttingRate()" [disabled]="applyingInlineRate() || savingChargeInputs()"
+                      class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold disabled:opacity-50">
+                {{ (applyingInlineRate() || savingChargeInputs()) ? 'Calculating...' : 'Apply & Calculate' }}
+              </button>
+            </div>
+
+            <div *ngIf="customerRateErrors().length && !missingCuttingRate()" class="rounded-lg bg-rose-50 border border-rose-200 p-2 text-rose-700 text-[10px] space-y-1">
               <div *ngFor="let err of customerRateErrors()">{{ err }}</div>
               <p class="pt-1">Open the customer profile for this job and set Cutting Rate under Customer Rate Master.</p>
             </div>
@@ -1139,6 +1164,10 @@ export class JobCardDetailComponent implements OnInit {
   costBreakdown = signal<JobCostBreakdown | null>(null);
   costBreakdownErrors = signal<string[]>([]);
   costBreakdownWarnings = signal<string[]>([]);
+  missingCuttingRate = signal<{ customer_id: number; customer_name: string; material_id: number | null; material_name: string; thickness_mm: number | null } | null>(null);
+  inlineCuttingRate: number | null = null;
+  saveInlineCuttingRate = true;
+  applyingInlineRate = signal(false);
   parsingProductionReport = signal(false);
   private productionReportSyncAttempted = new Set<number>();
   private thicknessMismatchAlerted = new Set<number>();
@@ -1672,7 +1701,41 @@ export class JobCardDetailComponent implements OnInit {
     if (this.manualCuttingCost != null && !Number.isNaN(this.manualCuttingCost) && this.manualCuttingCost >= 0) {
       params['cutting_cost'] = cutting;
     }
+    const typedInlineRate = Number(this.inlineCuttingRate);
+    if (Number.isFinite(typedInlineRate) && typedInlineRate > 0) {
+      params['cutting_rate'] = typedInlineRate;
+    }
     return params;
+  }
+
+  applyInlineCuttingRate(): void {
+    const job = this.jobCard();
+    if (!job?.id) return;
+    const typedRate = Number(this.inlineCuttingRate);
+    if (!Number.isFinite(typedRate) || typedRate <= 0) {
+      this.notification.error('Enter a valid cutting rate (greater than 0).');
+      return;
+    }
+    if (this.chargeSheetLengthMm && this.chargeSheetLengthMm > 0 && this.chargeSheetBreadthMm && this.chargeSheetBreadthMm > 0) {
+      this.persistChargeInputs(true);
+      return;
+    }
+    this.applyingInlineRate.set(true);
+    const params = {
+      ...this.costBreakdownQueryParams(),
+      cutting_rate: typedRate,
+      save_cutting_rate: this.saveInlineCuttingRate ? 'true' : 'false',
+    };
+    this.api.get<any>(`job-cards/${job.id}/cost-breakdown`, params).subscribe({
+      next: (res) => {
+        this.applyingInlineRate.set(false);
+        this.applyCostBreakdownResponse(res);
+      },
+      error: (err) => {
+        this.applyingInlineRate.set(false);
+        this.notification.error(err?.error?.error || 'Failed to apply cutting rate.');
+      },
+    });
   }
 
   saveChargeInputs(): void {
@@ -1709,6 +1772,7 @@ export class JobCardDetailComponent implements OnInit {
     }
 
     this.savingChargeInputs.set(true);
+    const typedInlineRate = Number(this.inlineCuttingRate);
     this.api.post<any>(`job-cards/${job.id}/cost-inputs`, {
       part_length_mm: length,
       part_width_mm: breadth,
@@ -1716,6 +1780,8 @@ export class JobCardDetailComponent implements OnInit {
       cutting_cost: this.manualCuttingCost != null && !Number.isNaN(this.manualCuttingCost)
         ? this.manualCuttingCost
         : undefined,
+      cutting_rate: Number.isFinite(typedInlineRate) && typedInlineRate > 0 ? typedInlineRate : undefined,
+      save_cutting_rate: Number.isFinite(typedInlineRate) && typedInlineRate > 0 ? this.saveInlineCuttingRate : undefined,
     }).subscribe({
       next: (res) => {
         this.savingChargeInputs.set(false);
@@ -1759,6 +1825,7 @@ export class JobCardDetailComponent implements OnInit {
     const errors = res?.errors || [];
     this.costBreakdownErrors.set(errors);
     this.costBreakdownWarnings.set(res?.warnings || []);
+    this.missingCuttingRate.set(res?.missingCuttingRate || null);
     if (res?.partialProductionReport) {
       this.applyPartialProductionReport(res.partialProductionReport);
     }
@@ -2019,6 +2086,7 @@ export class JobCardDetailComponent implements OnInit {
       cutting_cost: this.effectiveCuttingCost(),
       part_length_mm: this.chargeSheetLengthMm,
       part_width_mm: this.chargeSheetBreadthMm,
+      cutting_rate: Number(this.inlineCuttingRate) > 0 ? Number(this.inlineCuttingRate) : undefined,
     }).subscribe({
       next: () => {
         this.savingCharges = false;
