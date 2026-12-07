@@ -313,6 +313,7 @@ export interface MachineItem {
               <select [(ngModel)]="newType" name="newType" required 
                       class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-slate-800 transition-all cursor-pointer">
                 <option value="Laser">Laser Cutter</option>
+                <option value="Waterjet">Waterjet Cutter</option>
                 <option value="Bending">Bending Press Brake</option>
               </select>
             </div>

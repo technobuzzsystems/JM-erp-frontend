@@ -61,6 +61,7 @@ export interface JobCardDetail {
   sub_category_ids?: number[];
   thickness_mm: number;
   gas_type: GasType;
+  machine_type?: 'Laser' | 'Waterjet';
   machine_no?: number | null;
   machine?: { id: number; name: string; capacity?: string } | null;
   machine_label?: string | null;
@@ -195,6 +196,7 @@ export interface JobCardFormPayload {
   fabrication_qty: number | null;
   powder_coating_required: boolean;
   powder_coating_qty: number | null;
+  machine_type?: 'Laser' | 'Waterjet';
   machine_no: number | null;
   machine_operator_id: number | null;
   bending_operator_id: number | null;
@@ -373,6 +375,7 @@ export function jobCardToFormPayload(job: JobCardDetail): JobCardFormPayload {
     fabrication_qty: job.fabrication_qty ?? null,
     powder_coating_required: job.powder_coating_required ?? false,
     powder_coating_qty: job.powder_coating_qty ?? null,
+    machine_type: job.machine_type === 'Waterjet' ? 'Waterjet' : 'Laser',
     machine_no: job.machine_no ?? null,
     machine_operator_id: job.machine_operator_id ?? null,
     bending_operator_id: job.bending_operator_id ?? null,

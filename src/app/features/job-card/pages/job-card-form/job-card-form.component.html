@@ -291,6 +291,13 @@
                   <option *ngFor="let gas of gasTypes" [value]="gas">{{ gas }}</option>
                 </select>
               </div>
+              <div>
+                <label class="field-label">Machine Type *</label>
+                <select formControlName="machine_type" class="erp-input">
+                  <option value="Laser">Laser Cutting</option>
+                  <option value="Waterjet">Waterjet Cutting</option>
+                </select>
+              </div>
               <div class="md:col-span-2 flex flex-col gap-3">
                 <div class="flex flex-wrap items-center gap-6 min-h-[46px]">
                   <label class="inline-flex items-center gap-2 cursor-pointer">

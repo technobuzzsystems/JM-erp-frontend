@@ -70,6 +70,14 @@ import { CustomerNamePipe } from '../../../core/pipes/customer-name.pipe';
                   }">
                 {{ displayJobStatus() }}
               </span>
+
+              <!-- Machine Type Badge -->
+              <span class="px-2.5 py-1 text-[11px] font-bold uppercase rounded-full tracking-wider border whitespace-nowrap"
+                    [ngClass]="jobCard()?.machine_type === 'Waterjet'
+                      ? 'bg-sky-50 text-sky-700 border-sky-200'
+                      : 'bg-slate-100 text-slate-700 border-slate-200'">
+                {{ jobCard()?.machine_type === 'Waterjet' ? 'Waterjet' : 'Laser' }}
+              </span>
             </div>
             
             <!-- Contextual Subtitle -->

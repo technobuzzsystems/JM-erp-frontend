@@ -33,6 +33,7 @@ export interface Quotation {
   round_off: number;
   grand_total: number;
   job_card_id?: number | null;
+  machine_type?: 'Laser' | 'Waterjet';
   job_number?: string | null;
   report_filename?: string;
   material_weight_kg?: number | null;
@@ -61,6 +62,7 @@ export interface JobCardOption {
 
 export interface ReportCalculation {
   job_card_id?: number | null;
+  machine_type?: 'Laser' | 'Waterjet';
   job_number?: string;
   customer_id: number;
   customer_name: string;
@@ -109,7 +111,7 @@ export class QuotationService {
     return this.api.get<{ jobCards: JobCardOption[] }>('quotations/job-cards', { search });
   }
 
-  calculate(customerId: number, file: File, options?: { bendingCost?: number; fabricationCost?: number; powderCoatingCost?: number; weldingRequired?: boolean; weldingType?: string; weldingCost?: number; customerProvidesMaterial?: boolean }) {
+  calculate(customerId: number, file: File, options?: { bendingCost?: number; fabricationCost?: number; powderCoatingCost?: number; weldingRequired?: boolean; weldingType?: string; weldingCost?: number; customerProvidesMaterial?: boolean; machineType?: 'Laser' | 'Waterjet' }) {
     const body = new FormData();
     body.append('customer_id', String(customerId));
     body.append('bending_cost', String(options?.bendingCost || 0));
@@ -119,6 +121,7 @@ export class QuotationService {
     body.append('welding_type', options?.weldingType || '');
     body.append('welding_cost', String(options?.weldingCost || 0));
     body.append('customer_provides_material', options?.customerProvidesMaterial ? 'true' : 'false');
+    body.append('machine_type', options?.machineType || 'Laser');
     body.append('file', file);
     return this.api.uploadFile<ReportCalculation>('quotations/calculate', body);
   }
@@ -141,6 +144,7 @@ export class QuotationService {
     welding_type: string;
     welding_cost: number;
     customer_provides_material: boolean;
+    machine_type?: 'Laser' | 'Waterjet';
   }, file: File) {
     const body = new FormData();
     body.append('customer_id', String(fields.customer_id));
@@ -160,6 +164,7 @@ export class QuotationService {
     body.append('welding_type', fields.welding_type || '');
     body.append('welding_cost', String(fields.welding_cost || 0));
     body.append('customer_provides_material', fields.customer_provides_material ? 'true' : 'false');
+    body.append('machine_type', fields.machine_type || 'Laser');
     body.append('file', file);
     return this.api.uploadFile<Quotation>('quotations/from-report', body);
   }

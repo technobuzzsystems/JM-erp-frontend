@@ -128,6 +128,17 @@ interface CustomerOption {
                 </div>
               </div>
             </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Machine Type *</label>
+                <select [(ngModel)]="machineType" name="machineType" (ngModelChange)="onMachineTypeChange()"
+                        class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">
+                  <option value="Laser">Laser Cutting</option>
+                  <option value="Waterjet">Waterjet Cutting</option>
+                </select>
+                <p class="text-[11px] text-slate-500 mt-1">Select Laser or Waterjet before calculating from the production report.</p>
+              </div>
+            </div>
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" *ngIf="!quotationId">
               <p class="text-xs text-slate-500">The quotation amount includes the report plus any charges entered above.</p>
               <button type="button" (click)="calculate()" [disabled]="calculating()"
@@ -335,6 +346,7 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
   weldingType = '';
   weldingCost = 0;
   customerProvidesMaterial = false;
+  machineType: 'Laser' | 'Waterjet' = 'Laser';
 
   customerQuery = '';
   customerName = '';
@@ -423,6 +435,11 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
     }
   }
 
+  onMachineTypeChange() {
+    this.cost.set(null);
+    this.costWarning.set('');
+  }
+
   weldingLabel(type?: string | null): string {
     if (type === 'laser_welding') return 'Laser welding';
     if (type === 'only_welding') return 'Only welding';
@@ -452,6 +469,7 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
       weldingType: this.weldingRequired ? this.weldingType : '',
       weldingCost: this.weldingRequired ? (Number(this.weldingCost) || 0) : 0,
       customerProvidesMaterial: this.customerProvidesMaterial,
+      machineType: this.machineType,
     }).subscribe({
       next: (result) => {
         this.calculating.set(false);
@@ -566,6 +584,7 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
         welding_type: this.weldingRequired ? this.weldingType : '',
         welding_cost: this.weldingRequired ? (Number(this.weldingCost) || 0) : 0,
         customer_provides_material: this.customerProvidesMaterial,
+        machine_type: this.machineType,
       }, this.reportFile).subscribe({
         next: (quotation) => {
           this.saving.set(false);
@@ -638,6 +657,7 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
     discount_amount?: number;
     items: QuotationItem[];
     job_card_id?: number | null;
+    machine_type?: 'Laser' | 'Waterjet';
     job_number?: string | null;
     report_filename?: string;
     material_weight_kg?: number | null;
@@ -654,6 +674,7 @@ export class QuotationFormComponent implements OnInit, OnDestroy {
   }) {
     this.quotationNumber.set(quotation.quotation_number);
     this.status.set(quotation.status);
+    this.machineType = quotation.machine_type === 'Waterjet' ? 'Waterjet' : 'Laser';
     this.reportMode.set(quotation.material_cost != null || Boolean(quotation.report_filename));
     this.customerId = quotation.customer_id;
     this.customerName = quotation.customer_name;

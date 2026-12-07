@@ -55,6 +55,7 @@ type FormControlName =
   | 'material_name'
   | 'thickness_mm'
   | 'gas_type'
+  | 'machine_type'
   | 'bending_required'
   | 'bending_drawing_attached'
   | 'job_qty_req'
@@ -92,6 +93,7 @@ const REQUIRED_FIELD_LABELS: Record<FormControlName, string> = {
   auto_card_drawing: 'AutoCAD Drawing',
   with_material: 'Material Provided',
   gas_type: 'Gas Type',
+  machine_type: 'Machine Type',
   bending_required: 'Bending Required',
   bending_drawing_attached: 'Bending Drawing',
   bending_stroke_req: 'Bending Strokes',
@@ -126,6 +128,7 @@ const FIELD_STEP_INDEX: Partial<Record<FormControlName, number>> = {
   material_name: 1,
   thickness_mm: 1,
   gas_type: 1,
+  machine_type: 1,
   bending_required: 2,
   bending_drawing_attached: 2,
   job_qty_req: 3,
@@ -212,8 +215,11 @@ export class JobCardFormComponent implements OnInit {
   readonly machines = signal<any[]>([]);
   readonly laserMachines = computed(() => {
     const list = this.machines();
-    const lasers = list.filter((m: any) => !m.type || m.type === 'Laser');
-    return lasers.length ? lasers : list;
+    const selectedType = this.form?.controls?.machine_type?.value || 'Laser';
+    const matching = list.filter((m: any) => (m.type || 'Laser') === selectedType);
+    if (matching.length) return matching;
+    const cutting = list.filter((m: any) => !m.type || m.type === 'Laser' || m.type === 'Waterjet');
+    return cutting.length ? cutting : list;
   });
   readonly materials = signal<{
     id: number;
@@ -276,6 +282,7 @@ export class JobCardFormComponent implements OnInit {
     sub_category_ids: new FormControl<number[]>([], { nonNullable: true }),
     thickness_mm: new FormControl<number | null>(1.5, { validators: [Validators.required, Validators.min(0.01)] }),
     gas_type: new FormControl<'Oxygen' | 'Nitrogen' | 'Air'>('Nitrogen', { nonNullable: true }),
+    machine_type: new FormControl<'Laser' | 'Waterjet'>('Laser', { nonNullable: true }),
     bending_required: new FormControl(false, { nonNullable: true }),
     bending_drawing_attached: new FormControl(false, { nonNullable: true }),
     job_qty_req: new FormControl<number | null>(null),
@@ -1277,6 +1284,7 @@ export class JobCardFormComponent implements OnInit {
       sub_material_id: this.subCategoryIds()[0] ?? null,
       thickness_mm: Number(values.thickness_mm),
       gas_type: values.gas_type,
+      machine_type: values.machine_type || 'Laser',
       machine_no: values.machine_no,
       machine_operator:
         this.machineOperators().find((o) => o.id === values.machine_operator_id)?.full_name ||
