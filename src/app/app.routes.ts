@@ -327,6 +327,14 @@ export const routes: Routes = [
         data: { invoicingTab: 'invoices' },
       },
       {
+        path: 'production/invoicing/delivery-challans',
+        canActivate: [permissionGuard('challan.independent.manage')],
+        loadComponent: () =>
+          import('./features/invoicing-workflow/pages/independent-challan/independent-challan.component').then(
+            (m) => m.IndependentChallanComponent
+          ),
+      },
+      {
         path: 'production/dispatch',
         redirectTo: 'production/dispatch/ready-for-dispatch',
         pathMatch: 'full',

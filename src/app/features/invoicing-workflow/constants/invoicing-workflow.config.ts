@@ -48,4 +48,10 @@ export const INVOICING_PRODUCTION_MENU = [
     invoicingTab: 'invoices' as InvoicingTab,
     permission: 'production.invoicing.view',
   },
+  {
+    label: 'Delivery Challans',
+    path: '/production/invoicing/delivery-challans',
+    icon: '🚚',
+    permission: 'challan.independent.manage',
+  },
 ];

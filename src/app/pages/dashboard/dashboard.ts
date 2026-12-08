@@ -232,7 +232,7 @@ function formatDisplayDate(value: string): string {
 
         <!-- Core KPI Statistics Grid -->
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5"
-             [ngClass]="isBillingOnlyUser() ? 'xl:grid-cols-3' : 'xl:grid-cols-6'">
+             [ngClass]="isBillingOnlyUser() ? (hasPermission('challan.independent.manage') ? 'xl:grid-cols-4' : 'xl:grid-cols-3') : 'xl:grid-cols-6'">
           
           <!-- Card 1: Active Job Cards (shop floor) -->
           @if ((hasPermission('jobcards.view') || isAdmin()) && !isBillingOnlyUser()) {
@@ -272,6 +272,26 @@ function formatDisplayDate(value: string): string {
                 </div>
                 <div class="mt-1.5 text-[11px] text-slate-500 font-medium">
                   Jobs waiting for add charges
+                </div>
+              </div>
+            </a>
+          }
+
+          @if (isBillingOnlyUser() && hasPermission('challan.independent.manage')) {
+            <a [routerLink]="['/production/invoicing/delivery-challans']" [queryParams]="{ create: '1' }"
+               class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs hover:border-teal-300 hover:shadow-md transition-all group flex flex-col justify-between cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Delivery Challan</span>
+                <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center border border-teal-100 group-hover:bg-teal-100 transition-colors">
+                  <span class="material-symbols-outlined text-[20px]">local_shipping</span>
+                </div>
+              </div>
+              <div class="mt-3">
+                <div class="text-lg font-bold text-slate-900 tracking-tight">
+                  + Create Challan
+                </div>
+                <div class="mt-1.5 text-[11px] text-slate-500 font-medium">
+                  Generate independent Delivery Challan
                 </div>
               </div>
             </a>

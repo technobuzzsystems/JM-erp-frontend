@@ -85,16 +85,34 @@
         </tr>
       </thead>
       <tbody>
-        <tr class="item-row">
-          <td class="col-sr td-center">1</td>
-          <td class="col-desc">
-            <div class="desc-main">{{ displayDescription() }}</div>
-            @if (job.challan_remarks) {
-              <div class="desc-sub">{{ job.challan_remarks }}</div>
-            }
-          </td>
-          <td class="col-qty td-center">{{ displayQuantity() }}</td>
-        </tr>
+        @if (job.items?.length) {
+          @for (item of job.items!; track $index) {
+            <tr class="item-row">
+              <td class="col-sr td-center">{{ $index + 1 }}</td>
+              <td class="col-desc">
+                <div class="desc-main">{{ item.description }}</div>
+                @if (item.material_details) {
+                  <div class="desc-sub">{{ item.material_details }}</div>
+                }
+                @if ($last && job.challan_remarks) {
+                  <div class="desc-sub">{{ job.challan_remarks }}</div>
+                }
+              </td>
+              <td class="col-qty td-center">{{ item.quantity }} {{ item.unit || 'NOS' }}</td>
+            </tr>
+          }
+        } @else {
+          <tr class="item-row">
+            <td class="col-sr td-center">1</td>
+            <td class="col-desc">
+              <div class="desc-main">{{ displayDescription() }}</div>
+              @if (job.challan_remarks) {
+                <div class="desc-sub">{{ job.challan_remarks }}</div>
+              }
+            </td>
+            <td class="col-qty td-center">{{ displayQuantity() }}</td>
+          </tr>
+        }
         <!-- Spacer row to push footer down and draw vertical lines all the way to bottom -->
         <tr class="spacer-row">
           <td class="col-sr"></td>

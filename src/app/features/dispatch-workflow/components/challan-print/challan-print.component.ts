@@ -5,6 +5,13 @@ import {
   customerLabel,
 } from '../../constants/dispatch-workflow.config';
 
+export interface ChallanLineItem {
+  description: string;
+  material_details?: string | null;
+  quantity: number | string;
+  unit?: string | null;
+}
+
 export interface ChallanJobData {
   job_number?: string;
   challan_number?: string | null;
@@ -35,7 +42,9 @@ export interface ChallanJobData {
   customer_po_no?: string | null;
   billing_date?: string | null;
   customer_address?: string | null;
+  delivery_address?: string | null;
   customer_mobile?: string | null;
+  items?: ChallanLineItem[] | null;
 }
 
 @Component({
@@ -90,6 +99,6 @@ export class ChallanPrintComponent {
   }
 
   displayCustomerAddress(): string {
-    return this.job.customer_address || this.job.customer?.address || '';
+    return this.job.delivery_address || this.job.customer_address || this.job.customer?.address || '';
   }
 }

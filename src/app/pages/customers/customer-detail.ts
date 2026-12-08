@@ -22,6 +22,7 @@ export interface CustomerMaterialRateItem {
   thickness_mm?: number | string | null;
   material_rate?: number | string | null;
   cutting_rate?: number | string | null;
+  waterjet_cutting_rate?: number | string | null;
 }
 
 export interface MaterialSubCategoryOption {
@@ -449,7 +450,7 @@ type CustomerTab = 'info' | 'jobs' | 'invoices';
                               </div>
 
                               <!-- Thickness mm -->
-                              <div class="col-span-4">
+                              <div class="col-span-6 sm:col-span-3">
                                 <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Thk (mm)</label>
                                 <input type="number" step="0.1" min="0.1" [(ngModel)]="row.thickness_mm"
                                        placeholder="All"
@@ -457,7 +458,7 @@ type CustomerTab = 'info' | 'jobs' | 'invoices';
                               </div>
 
                               <!-- Material Rate (₹/kg) -->
-                              <div class="col-span-4">
+                              <div class="col-span-6 sm:col-span-3">
                                 <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Mat (₹/kg)</label>
                                 <input type="number" step="0.01" min="0" [(ngModel)]="row.material_rate"
                                        placeholder="Rate"
@@ -465,10 +466,18 @@ type CustomerTab = 'info' | 'jobs' | 'invoices';
                               </div>
 
                               <!-- Cutting Rate -->
-                              <div class="col-span-4">
-                                <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Cut (₹)</label>
+                              <div class="col-span-6 sm:col-span-3">
+                                <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Cut Rate (Laser)</label>
                                 <input type="number" step="0.001" min="0" [(ngModel)]="row.cutting_rate"
                                        placeholder="Rate"
+                                       class="w-full p-2 text-xs rounded-lg bg-white border border-slate-200 outline-none focus:border-emerald-500" />
+                              </div>
+
+                              <!-- Cutting Rate (Waterjet) -->
+                              <div class="col-span-6 sm:col-span-3">
+                                <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Cut Rate (Waterjet)</label>
+                                <input type="number" step="0.001" min="0" [(ngModel)]="row.waterjet_cutting_rate"
+                                       placeholder="e.g. 0.05"
                                        class="w-full p-2 text-xs rounded-lg bg-white border border-slate-200 outline-none focus:border-emerald-500" />
                               </div>
 
@@ -831,6 +840,7 @@ export class CustomerDetailComponent implements OnInit, OnDestroy {
       thickness_mm: '',
       material_rate: '',
       cutting_rate: '',
+      waterjet_cutting_rate: '',
     });
   }
 
@@ -1081,6 +1091,7 @@ export class CustomerDetailComponent implements OnInit, OnDestroy {
         thickness_mm: mr.thickness_mm ?? '',
         material_rate: mr.material_rate ?? '',
         cutting_rate: mr.cutting_rate ?? '',
+        waterjet_cutting_rate: mr.waterjet_cutting_rate ?? '',
       }));
     } else {
       this.customerMaterialRates = [];
@@ -1105,6 +1116,7 @@ export class CustomerDetailComponent implements OnInit, OnDestroy {
         thickness_mm: (r.thickness_mm !== '' && r.thickness_mm != null) ? Number(r.thickness_mm) : null,
         material_rate: (r.material_rate !== '' && r.material_rate != null) ? Number(r.material_rate) : null,
         cutting_rate: (r.cutting_rate !== '' && r.cutting_rate != null) ? Number(r.cutting_rate) : null,
+        waterjet_cutting_rate: (r.waterjet_cutting_rate !== '' && r.waterjet_cutting_rate != null) ? Number(r.waterjet_cutting_rate) : null,
       }));
 
     this.api.put<CustomerDetail>(`customers/${customer.id}`, {
