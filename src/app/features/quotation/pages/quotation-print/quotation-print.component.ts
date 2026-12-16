@@ -31,6 +31,7 @@ import { Quotation, QuotationService } from '../../quotation.service';
         <tr>
           <td colspan="5" class="head">
             <div class="company">JM LASER</div>
+            <div class="company" style="margin-top: 2px;">JM Engineering</div>
             <div>Factory/Office: Sr. No.44/20, Gala no.7</div>
             <div>Renuka Inds Estate, Darshana Properties, Narhe, Pune</div>
             <div>E-mail: amoldoundaj&#64;gmail.com</div>

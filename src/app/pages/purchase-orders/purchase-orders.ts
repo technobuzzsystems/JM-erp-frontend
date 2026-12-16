@@ -195,6 +195,7 @@ interface POLineItem {
               <div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Buyer</div>
                 <div class="font-semibold text-slate-900">JM LASER</div>
+                <div class="font-semibold text-slate-900">JM Engineering</div>
                 <div class="text-slate-600 mt-0.5">Sr. No.44/20, Gala no.7,</div>
                 <div class="text-slate-600">Renuka Inds Estate, Darshana Properties, Narhe, Pune</div>
                 <div class="text-slate-600">E-Mail: amoldoundaj&#64;gmail.com</div>
