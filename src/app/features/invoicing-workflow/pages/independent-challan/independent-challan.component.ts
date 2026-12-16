@@ -5,28 +5,36 @@ import { ActivatedRoute } from '@angular/router';
 import { Subject, debounceTime, switchMap, takeUntil } from 'rxjs';
 import { ApiService } from '../../../../core/services/api.service';
 import { NotificationService } from '../../../../core/services/notification.service';
-import { CustomerNamePipe } from '../../../../core/pipes/customer-name.pipe';
 import {
   ChallanJobData,
   ChallanLineItem,
   ChallanPrintComponent,
 } from '../../../dispatch-workflow/components/challan-print/challan-print.component';
 
-interface ChallanCustomerOption {
+interface ChallanVendorOption {
   id: number;
-  customer_code?: string;
-  name?: string;
-  company_name?: string;
-  address?: string | null;
+  vendor_code?: string;
+  vendor_name: string;
+  contact_person?: string | null;
   mobile?: string | null;
+  email?: string | null;
   gst_number?: string | null;
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  status?: string;
 }
 
 interface IndependentChallanRecord extends ChallanJobData {
   id: number;
   challan_number: string;
   challan_date: string;
-  customer_id: number;
+  vendor_id?: number | null;
+  vendor_name?: string;
+  vendor_address?: string | null;
+  vendor_contact?: string | null;
+  vendor_gst_number?: string | null;
+  customer_id?: number | null;
   customer_name?: string;
   customer_contact?: string | null;
   driver_contact?: string | null;
@@ -37,7 +45,7 @@ interface IndependentChallanRecord extends ChallanJobData {
 @Component({
   selector: 'app-independent-challan',
   standalone: true,
-  imports: [CommonModule, FormsModule, ChallanPrintComponent, CustomerNamePipe],
+  imports: [CommonModule, FormsModule, ChallanPrintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .print-only { display: none; }
@@ -49,114 +57,114 @@ interface IndependentChallanRecord extends ChallanJobData {
   template: `
     @if (!printTargetChallan()) {
       <div class="no-print space-y-6">
-      <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 class="text-xl font-bold text-slate-900">Delivery Challans</h1>
-          <p class="text-xs text-slate-500 mt-0.5">
-            Create and print independent Delivery Challans directly without a Job Card.
-          </p>
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 class="text-xl font-bold text-slate-900">Delivery Challans</h1>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Create and print independent Delivery Challans directly without a Job Card.
+            </p>
+          </div>
+
+          <button type="button" (click)="openCreateModal()"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm shadow-emerald-600/20 transition-all cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Create Delivery Challan</span>
+          </button>
         </div>
 
-        <button type="button" (click)="openCreateModal()"
-                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm shadow-emerald-600/20 transition-all cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>Create Delivery Challan</span>
-        </button>
-      </div>
-
-      <!-- Search Bar -->
-      <div class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="relative w-full sm:w-80">
-          <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input type="text"
-                 [(ngModel)]="searchQuery"
-                 (ngModelChange)="onSearchChange()"
-                 placeholder="Search challan no, customer, vehicle..."
-                 class="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:bg-white focus:border-emerald-500 transition-all" />
+        <!-- Search Bar -->
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative w-full sm:w-80">
+            <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input type="text"
+                   [(ngModel)]="searchQuery"
+                   (ngModelChange)="onSearchChange()"
+                   placeholder="Search challan no, vendor, vehicle..."
+                   class="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:bg-white focus:border-emerald-500 transition-all" />
+          </div>
+          <span class="text-xs text-slate-500 font-medium">
+            Total: <strong class="text-slate-800">{{ total() }}</strong> Challans
+          </span>
         </div>
-        <span class="text-xs text-slate-500 font-medium">
-          Total: <strong class="text-slate-800">{{ total() }}</strong> Challans
-        </span>
-      </div>
 
-      <!-- List Table -->
-      <div class="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
-        @if (loading()) {
-          <div class="py-16 text-center text-slate-400 text-xs">
-            <div class="inline-block animate-spin rounded-full h-5 w-5 border-2 border-slate-300 border-t-emerald-600 mb-2"></div>
-            <p>Loading delivery challans...</p>
-          </div>
-        } @else if (!challans().length) {
-          <div class="py-16 text-center text-slate-400 text-xs space-y-2">
-            <p class="font-medium text-slate-500">No independent Delivery Challans created yet.</p>
-            <p>Click "Create Delivery Challan" above to generate one.</p>
-          </div>
-        } @else {
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse min-w-[720px]">
-              <thead>
-                <tr class="bg-slate-50/80 text-slate-500 font-semibold border-b border-slate-200/80">
-                  <th class="py-3.5 px-4">Challan No</th>
-                  <th class="py-3.5 px-4">Date</th>
-                  <th class="py-3.5 px-4">Customer</th>
-                  <th class="py-3.5 px-4">Vehicle No</th>
-                  <th class="py-3.5 px-4">Items</th>
-                  <th class="py-3.5 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                @for (ch of challans(); track ch.id) {
-                  <tr class="hover:bg-slate-50/70 transition-colors">
-                    <td class="py-3.5 px-4 font-bold text-emerald-700">
-                      <button type="button" (click)="openPrintModal(ch)" class="hover:underline cursor-pointer text-left">
-                        {{ ch.challan_number }}
-                      </button>
-                    </td>
-                    <td class="py-3.5 px-4 text-slate-600">{{ ch.challan_date | date:'dd MMM yyyy' }}</td>
-                    <td class="py-3.5 px-4 font-medium text-slate-900">
-                      {{ (ch.customer_name || ch.customer?.company_name || ch.customer?.name || 'N/A') | customerName }}
-                    </td>
-                    <td class="py-3.5 px-4 text-slate-700">{{ ch.vehicle_number || '—' }}</td>
-                    <td class="py-3.5 px-4 text-slate-600">
-                      {{ ch.items?.length || 0 }} item{{ (ch.items?.length || 0) === 1 ? '' : 's' }}
-                    </td>
-                    <td class="py-3.5 px-4 text-right">
-                      <button type="button" (click)="openPrintModal(ch)"
-                              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                        </svg>
-                        <span>Print / PDF</span>
-                      </button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-
-          @if (totalPages() > 1) {
-            <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-              <span>Page {{ page() }} of {{ totalPages() }}</span>
-              <div class="flex items-center gap-2">
-                <button type="button" [disabled]="page() <= 1" (click)="goToPage(page() - 1)"
-                        class="px-3 py-1.5 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-50">
-                  Previous
-                </button>
-                <button type="button" [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)"
-                        class="px-3 py-1.5 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-50">
-                  Next
-                </button>
-              </div>
+        <!-- List Table -->
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
+          @if (loading()) {
+            <div class="py-16 text-center text-slate-400 text-xs">
+              <div class="inline-block animate-spin rounded-full h-5 w-5 border-2 border-slate-300 border-t-emerald-600 mb-2"></div>
+              <p>Loading delivery challans...</p>
             </div>
+          } @else if (!challans().length) {
+            <div class="py-16 text-center text-slate-400 text-xs space-y-2">
+              <p class="font-medium text-slate-500">No independent Delivery Challans created yet.</p>
+              <p>Click "Create Delivery Challan" above to generate one.</p>
+            </div>
+          } @else {
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse min-w-[720px]">
+                <thead>
+                  <tr class="bg-slate-50/80 text-slate-500 font-semibold border-b border-slate-200/80">
+                    <th class="py-3.5 px-4">Challan No</th>
+                    <th class="py-3.5 px-4">Date</th>
+                    <th class="py-3.5 px-4">Vendor</th>
+                    <th class="py-3.5 px-4">Vehicle No</th>
+                    <th class="py-3.5 px-4">Items</th>
+                    <th class="py-3.5 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  @for (ch of challans(); track ch.id) {
+                    <tr class="hover:bg-slate-50/70 transition-colors">
+                      <td class="py-3.5 px-4 font-bold text-emerald-700">
+                        <button type="button" (click)="openPrintModal(ch)" class="hover:underline cursor-pointer text-left">
+                          {{ ch.challan_number }}
+                        </button>
+                      </td>
+                      <td class="py-3.5 px-4 text-slate-600">{{ ch.challan_date | date:'dd MMM yyyy' }}</td>
+                      <td class="py-3.5 px-4 font-medium text-slate-900">
+                        {{ ch.vendor_name || ch.customer_name || ch.customer?.company_name || ch.customer?.name || 'N/A' }}
+                      </td>
+                      <td class="py-3.5 px-4 text-slate-700">{{ ch.vehicle_number || '—' }}</td>
+                      <td class="py-3.5 px-4 text-slate-600">
+                        {{ ch.items?.length || 0 }} item{{ (ch.items?.length || 0) === 1 ? '' : 's' }}
+                      </td>
+                      <td class="py-3.5 px-4 text-right">
+                        <button type="button" (click)="openPrintModal(ch)"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                          </svg>
+                          <span>Print / PDF</span>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            @if (totalPages() > 1) {
+              <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>Page {{ page() }} of {{ totalPages() }}</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" [disabled]="page() <= 1" (click)="goToPage(page() - 1)"
+                          class="px-3 py-1.5 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-50">
+                    Previous
+                  </button>
+                  <button type="button" [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)"
+                          class="px-3 py-1.5 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-50">
+                    Next
+                  </button>
+                </div>
+              </div>
+            }
           }
-        }
-      </div>
+        </div>
       </div>
     }
 
@@ -177,15 +185,15 @@ interface IndependentChallanRecord extends ChallanJobData {
           </div>
 
           <form (ngSubmit)="submitChallan()" class="p-6 space-y-5 max-h-[80vh] overflow-y-auto text-xs">
-            <!-- Customer & Challan Number -->
+            <!-- Vendor & Challan Date -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-slate-600 font-semibold mb-1">Customer <span class="text-rose-500">*</span></label>
-                <select [(ngModel)]="form.customer_id" name="customer_id" (ngModelChange)="onCustomerSelect($event)"
+                <label class="block text-slate-600 font-semibold mb-1">Vendor <span class="text-rose-500">*</span></label>
+                <select [(ngModel)]="form.vendor_id" name="vendor_id" (ngModelChange)="onVendorSelect($event)"
                         class="w-full p-2.5 rounded-xl bg-white border border-slate-200 outline-none focus:border-emerald-500">
-                  <option value="">Select Customer</option>
-                  @for (c of customers(); track c.id) {
-                    <option [value]="c.id">{{ c.company_name || c.name }}</option>
+                  <option value="">Select Vendor</option>
+                  @for (v of vendors(); track v.id) {
+                    <option [value]="v.id">{{ v.vendor_name }}</option>
                   }
                 </select>
               </div>
@@ -197,20 +205,20 @@ interface IndependentChallanRecord extends ChallanJobData {
               </div>
 
               <div>
-                <label class="block text-slate-600 font-semibold mb-1">Customer Name</label>
-                <input type="text" [(ngModel)]="form.customer_name" name="customer_name" placeholder="Customer name on challan"
+                <label class="block text-slate-600 font-semibold mb-1">Vendor Name</label>
+                <input type="text" [(ngModel)]="form.vendor_name" name="vendor_name" placeholder="Vendor name on challan"
                        class="w-full p-2.5 rounded-xl bg-white border border-slate-200 outline-none focus:border-emerald-500" />
               </div>
 
               <div>
-                <label class="block text-slate-600 font-semibold mb-1">Customer Contact Number</label>
-                <input type="text" [(ngModel)]="form.customer_contact" name="customer_contact" placeholder="e.g. 9876543210"
+                <label class="block text-slate-600 font-semibold mb-1">Vendor Contact Number</label>
+                <input type="text" [(ngModel)]="form.vendor_contact" name="vendor_contact" placeholder="e.g. 9876543210"
                        class="w-full p-2.5 rounded-xl bg-white border border-slate-200 outline-none focus:border-emerald-500" />
               </div>
 
               <div>
-                <label class="block text-slate-600 font-semibold mb-1">Customer Address</label>
-                <textarea rows="2" [(ngModel)]="form.customer_address" name="customer_address" placeholder="Billing / Customer address"
+                <label class="block text-slate-600 font-semibold mb-1">Vendor Address</label>
+                <textarea rows="2" [(ngModel)]="form.vendor_address" name="vendor_address" placeholder="Vendor address"
                           class="w-full p-2.5 rounded-xl bg-white border border-slate-200 outline-none focus:border-emerald-500"></textarea>
               </div>
 
@@ -262,7 +270,7 @@ interface IndependentChallanRecord extends ChallanJobData {
                          class="w-full p-2.5 rounded-xl bg-white border border-slate-200 outline-none focus:border-emerald-500" />
                 </div>
                 <div>
-                  <label class="block text-slate-600 font-semibold mb-1">Customer P.O. No</label>
+                  <label class="block text-slate-600 font-semibold mb-1">P.O. No</label>
                   <input type="text" [(ngModel)]="form.po_number" name="po_number" placeholder="Optional PO No"
                          class="w-full p-2.5 rounded-xl bg-white border border-slate-200 outline-none focus:border-emerald-500" />
                 </div>
@@ -404,7 +412,7 @@ export class IndependentChallanComponent implements OnInit, OnDestroy {
   private readonly search$ = new Subject<void>();
 
   challans = signal<IndependentChallanRecord[]>([]);
-  customers = signal<ChallanCustomerOption[]>([]);
+  vendors = signal<ChallanVendorOption[]>([]);
   loading = signal(false);
   saving = signal(false);
   total = signal(0);
@@ -419,10 +427,11 @@ export class IndependentChallanComponent implements OnInit, OnDestroy {
   form = this.createEmptyForm();
 
   private createEmptyForm(): {
-    customer_id: string;
-    customer_name: string;
-    customer_address: string;
-    customer_contact: string;
+    vendor_id: string;
+    vendor_name: string;
+    vendor_address: string;
+    vendor_contact: string;
+    vendor_gst_number: string;
     delivery_address: string;
     challan_date: string;
     auto_generate_challan: boolean;
@@ -437,10 +446,11 @@ export class IndependentChallanComponent implements OnInit, OnDestroy {
     items: ChallanLineItem[];
   } {
     return {
-      customer_id: '',
-      customer_name: '',
-      customer_address: '',
-      customer_contact: '',
+      vendor_id: '',
+      vendor_name: '',
+      vendor_address: '',
+      vendor_contact: '',
+      vendor_gst_number: '',
       delivery_address: '',
       challan_date: new Date().toISOString().slice(0, 10),
       auto_generate_challan: true,
@@ -457,7 +467,7 @@ export class IndependentChallanComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.loadCustomers();
+    this.loadVendors();
 
     this.search$
       .pipe(debounceTime(300), takeUntil(this.destroy$))
@@ -512,9 +522,9 @@ export class IndependentChallanComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  loadCustomers(): void {
-    this.api.get<{ customers: ChallanCustomerOption[] }>('delivery-challans/customers').subscribe({
-      next: (res) => this.customers.set(res?.customers ?? []),
+  loadVendors(): void {
+    this.api.get<{ vendors: ChallanVendorOption[] }>('delivery-challans/vendors').subscribe({
+      next: (res) => this.vendors.set(res?.vendors ?? []),
       error: () => {},
     });
   }
@@ -538,13 +548,18 @@ export class IndependentChallanComponent implements OnInit, OnDestroy {
     this.showCreateModal.set(false);
   }
 
-  onCustomerSelect(customerId: string): void {
-    const selected = this.customers().find((c) => String(c.id) === String(customerId));
+  onVendorSelect(vendorId: string): void {
+    const selected = this.vendors().find((v) => String(v.id) === String(vendorId));
     if (!selected) return;
-    this.form.customer_name = selected.company_name || selected.name || '';
-    this.form.customer_address = selected.address || '';
-    this.form.delivery_address = selected.address || '';
-    this.form.customer_contact = selected.mobile || '';
+    const fullAddress = [selected.address, selected.city, selected.state]
+      .map((part) => String(part ?? '').trim())
+      .filter(Boolean)
+      .join(', ');
+    this.form.vendor_name = selected.vendor_name || '';
+    this.form.vendor_address = fullAddress;
+    this.form.delivery_address = fullAddress;
+    this.form.vendor_contact = selected.mobile || '';
+    this.form.vendor_gst_number = selected.gst_number || '';
   }
 
   addItemRow(): void {
@@ -557,8 +572,8 @@ export class IndependentChallanComponent implements OnInit, OnDestroy {
   }
 
   submitChallan(): void {
-    if (!this.form.customer_id) {
-      this.notification.error('Please select a customer.');
+    if (!this.form.vendor_id) {
+      this.notification.error('Please select a vendor.');
       return;
     }
     if (!this.form.challan_date || !this.form.vehicle_number.trim()) {
@@ -581,7 +596,7 @@ export class IndependentChallanComponent implements OnInit, OnDestroy {
     this.saving.set(true);
     this.api.post<IndependentChallanRecord>('delivery-challans', {
       ...this.form,
-      customer_id: Number(this.form.customer_id),
+      vendor_id: Number(this.form.vendor_id),
       items: validItems,
     }).subscribe({
       next: (created) => {

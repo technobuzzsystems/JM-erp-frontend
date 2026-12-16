@@ -1040,6 +1040,18 @@ export class LayoutComponent implements OnInit, OnDestroy {
       prodItems.push(procurementGroup);
     }
 
+    const deliveryChallanItem: MenuItem = {
+      label: 'Delivery Challans',
+      path: '/production/invoicing/delivery-challans',
+      icon: '🚚',
+      iconClass: '',
+      exact: false,
+      permission: 'challan.independent.manage',
+    };
+    if (this.canShowMenuItem(deliveryChallanItem)) {
+      prodItems.push(deliveryChallanItem);
+    }
+
     const sections: MenuSection[] = [];
     if (mainItems.length > 0) sections.push({ title: 'Main', items: mainItems });
     if (prodItems.length > 0) sections.push({ title: 'Production', items: prodItems });
