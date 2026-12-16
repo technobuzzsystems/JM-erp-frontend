@@ -10,6 +10,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
 interface POLineItem {
+  line_uid: string;
   item_id: number;
   item_name?: string;
   item_code?: string;
@@ -742,7 +743,7 @@ interface POLineItem {
               </div>
 
               <div class="space-y-3 pr-1">
-                <div *ngFor="let item of lineItems(); let i = index"
+                <div *ngFor="let item of lineItems(); let i = index; trackBy: trackByLineUid"
                      class="p-4 rounded-xl border border-gray-200 bg-white space-y-3 relative overflow-visible">
                   <button type="button" (click)="removeLineItem(i); $event.stopPropagation()"
                           class="absolute top-2 right-2 z-30 w-7 h-7 flex items-center justify-center rounded-md bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white text-sm font-bold shadow-sm border border-rose-200"
@@ -767,19 +768,19 @@ interface POLineItem {
                           <input type="text"
                                  [ngModel]="lineDropdownSearchQuery()"
                                  (ngModelChange)="lineDropdownSearchQuery.set($event)"
-                                 [name]="'lineDropdownSearch_' + i"
+                                 [name]="'lineDropdownSearch_' + item.line_uid"
                                  placeholder="🔍 Search item by name/code..."
                                  class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 text-[11px] outline-none text-gray-900 focus:border-emerald-500"
                                  (click)="$event.stopPropagation()">
 
                           <div class="space-y-0.5">
-                            <button type="button" *ngFor="let option of filteredLineCatalogItems(i)"
+                            <button type="button" *ngFor="let option of filteredLineCatalogItems()"
                                     (click)="selectLineItem(i, option); $event.stopPropagation()"
                                     class="w-full p-2 text-left hover:bg-emerald-50 rounded-lg text-[11px] text-gray-900 transition-all flex flex-col border border-transparent hover:border-emerald-100">
                               <span class="font-semibold">{{ option.item_name }}</span>
                               <span class="text-[9px] font-mono text-gray-500">{{ option.short_code || option.item_code }}</span>
                             </button>
-                            <div *ngIf="!filteredLineCatalogItems(i).length" class="text-center py-2 text-gray-500 text-[10px]">
+                            <div *ngIf="!filteredLineCatalogItems().length" class="text-center py-2 text-gray-500 text-[10px]">
                               No items found
                             </div>
                           </div>
@@ -795,14 +796,14 @@ interface POLineItem {
 
                     <div class="sm:col-span-1.5">
                       <label class="block text-gray-500 text-[10px] mb-1">Quantity</label>
-                      <input type="number" step="1" [(ngModel)]="item.quantity" [name]="'qty_' + i"
+                      <input type="number" step="1" [(ngModel)]="item.quantity" [name]="'qty_' + item.line_uid"
                              (ngModelChange)="calculateLineTotals(i)" required
                              class="w-full p-2 rounded-lg bg-white border border-gray-200 text-gray-900 font-mono text-center text-xs">
                     </div>
 
                     <div class="sm:col-span-2">
                       <label class="block text-gray-500 text-[10px] mb-1">Current Price (₹)</label>
-                      <input type="number" step="0.01" [(ngModel)]="item.current_purchase_price" [name]="'price_' + i"
+                      <input type="number" step="0.01" [(ngModel)]="item.current_purchase_price" [name]="'price_' + item.line_uid"
                              (ngModelChange)="calculateLineTotals(i)" required
                              class="w-full p-2 rounded-lg bg-white border border-gray-200 text-gray-900 font-mono text-right text-xs">
                     </div>
@@ -816,7 +817,7 @@ interface POLineItem {
                       <label class="block text-gray-500 text-[10px] mb-1">GST</label>
                       <div *ngIf="item.item_has_gst" class="space-y-1">
                         <label class="flex items-center gap-2 cursor-pointer">
-                          <input type="checkbox" [(ngModel)]="item.gst_applicable" [name]="'gst_' + i"
+                          <input type="checkbox" [(ngModel)]="item.gst_applicable" [name]="'gst_' + item.line_uid"
                                  (ngModelChange)="calculateLineTotals(i)" class="accent-emerald-500">
                           <span class="text-emerald-400 font-semibold">Apply GST</span>
                         </label>
@@ -838,12 +839,12 @@ interface POLineItem {
                   <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pr-8">
                     <div>
                       <label class="block text-gray-500 text-[10px] mb-1 font-semibold">Thickness</label>
-                      <input type="number" step="0.01" min="0.01" [(ngModel)]="item.thickness" [name]="'th_' + i"
+                      <input type="number" step="0.01" min="0.01" [(ngModel)]="item.thickness" [name]="'th_' + item.line_uid"
                              class="w-full p-2 rounded-lg bg-white border border-gray-200 text-gray-900 font-mono text-xs">
                     </div>
                     <div>
                       <label class="block text-gray-500 text-[10px] mb-1 font-semibold">Unit</label>
-                      <select [(ngModel)]="item.thickness_unit" [name]="'tu_' + i"
+                      <select [(ngModel)]="item.thickness_unit" [name]="'tu_' + item.line_uid"
                               class="w-full p-2 rounded-lg bg-white border border-gray-200 text-gray-900 text-xs">
                         <option value="mm">mm</option>
                         <option value="cm">cm</option>
@@ -852,12 +853,12 @@ interface POLineItem {
                     </div>
                     <div>
                       <label class="block text-gray-500 text-[10px] mb-1 font-semibold">Length (mm)</label>
-                      <input type="number" min="1" step="1" [(ngModel)]="item.length_mm" [name]="'len_' + i"
+                      <input type="number" min="1" step="1" [(ngModel)]="item.length_mm" [name]="'len_' + item.line_uid"
                              class="w-full p-2 rounded-lg bg-white border border-gray-200 text-gray-900 font-mono text-xs">
                     </div>
                     <div>
                       <label class="block text-gray-500 text-[10px] mb-1 font-semibold">Width (mm)</label>
-                      <input type="number" min="1" step="1" [(ngModel)]="item.width_mm" [name]="'wid_' + i"
+                      <input type="number" min="1" step="1" [(ngModel)]="item.width_mm" [name]="'wid_' + item.line_uid"
                              class="w-full p-2 rounded-lg bg-white border border-gray-200 text-gray-900 font-mono text-xs">
                     </div>
                   </div>
@@ -1009,6 +1010,7 @@ export class PurchaseOrdersComponent implements OnInit {
   lineDropdownSearchQuery = signal<string>('');
 
   newItem = signal<POLineItem>({
+    line_uid: '',
     item_id: 0,
     item_name: '',
     item_code: '',
@@ -1395,53 +1397,44 @@ export class PurchaseOrdersComponent implements OnInit {
     this.openLineDropdownIndex.update((current) => (current === index ? null : index));
   }
 
-  filteredCatalogItems() {
-    const search = this.dropdownSearchQuery().toLowerCase().trim();
-    const currentItemIds = this.lineItems().map(item => item.item_id);
-    return this.vendorCatalogItems().filter(item => {
-      if (currentItemIds.includes(item.item_id)) {
-        return false;
-      }
-      if (!search) {
-        return true;
-      }
-      return (item.item_name || '').toLowerCase().includes(search) || 
-             (item.item_code || '').toLowerCase().includes(search) ||
-             (item.short_code || '').toLowerCase().includes(search);
-    });
+  private lineUidCounter = 0;
+
+  private nextLineUid(): string {
+    this.lineUidCounter += 1;
+    return `po-line-${this.lineUidCounter}`;
   }
 
-  filteredLineCatalogItems(lineIndex: number) {
-    const search = this.lineDropdownSearchQuery().toLowerCase().trim();
-    const currentLine = this.lineItems()[lineIndex];
-    const usedIds = this.lineItems()
-      .filter((_, i) => i !== lineIndex)
-      .map((item) => item.item_id);
+  trackByLineUid(_index: number, item: POLineItem): string {
+    return item.line_uid;
+  }
 
-    return this.vendorCatalogItems().filter((item) => {
-      if (usedIds.includes(item.item_id)) {
-        return false;
-      }
-      // Always include the currently selected item in this line
-      if (currentLine && item.item_id === currentLine.item_id) {
-        return !search
-          || (item.item_name || '').toLowerCase().includes(search)
-          || (item.item_code || '').toLowerCase().includes(search)
-          || (item.short_code || '').toLowerCase().includes(search);
-      }
-      if (!search) {
-        return true;
-      }
-      return (item.item_name || '').toLowerCase().includes(search)
-        || (item.item_code || '').toLowerCase().includes(search)
-        || (item.short_code || '').toLowerCase().includes(search);
-    });
+  private filterCatalogBySearch(searchQuery: string) {
+    const search = searchQuery.toLowerCase().trim();
+    if (!search) {
+      return this.vendorCatalogItems();
+    }
+    return this.vendorCatalogItems().filter((item) =>
+      (item.item_name || '').toLowerCase().includes(search)
+      || (item.item_code || '').toLowerCase().includes(search)
+      || (item.short_code || '').toLowerCase().includes(search)
+    );
+  }
+
+  filteredCatalogItems() {
+    return this.filterCatalogBySearch(this.dropdownSearchQuery());
+  }
+
+  filteredLineCatalogItems() {
+    return this.filterCatalogBySearch(this.lineDropdownSearchQuery());
   }
 
   selectLineItem(lineIndex: number, catalogItem: any) {
     const existing = this.lineItems()[lineIndex];
     const qty = existing?.quantity > 0 ? existing.quantity : 1;
     const updated = this.buildLineFromCatalog(catalogItem);
+    if (existing?.line_uid) {
+      updated.line_uid = existing.line_uid;
+    }
     updated.quantity = qty;
     if (existing) {
       updated.thickness = existing.thickness || updated.thickness;
@@ -1524,7 +1517,7 @@ export class PurchaseOrdersComponent implements OnInit {
     }
 
     this.calculateLineTotalsForLine(item);
-    this.lineItems.update(items => [...items, { ...item }]);
+    this.lineItems.update(items => [...items, { ...item, line_uid: this.nextLineUid() }]);
     this.recomputeHeaderTotals();
 
     this.resetNewItem();
@@ -1533,6 +1526,7 @@ export class PurchaseOrdersComponent implements OnInit {
 
   resetNewItem() {
     this.newItem.set({
+      line_uid: '',
       item_id: 0,
       item_name: '',
       item_code: '',
@@ -1600,6 +1594,7 @@ export class PurchaseOrdersComponent implements OnInit {
               const cat = catalogItems.find((c: any) => c.item_id === itm.item_id);
               const itemHasGst = cat?.gst_applicable ?? false;
               return {
+                line_uid: this.nextLineUid(),
                 item_id: itm.item_id,
                 item_name: itm.item_name,
                 item_code: cat?.item_code || itm.item?.item_code,
@@ -1680,6 +1675,7 @@ export class PurchaseOrdersComponent implements OnInit {
     const last = parseFloat(data.last_purchase_price) || 0;
     const defaultPrice = this.resolveDefaultPrice(data);
     const line: POLineItem = {
+      line_uid: this.nextLineUid(),
       item_id: data.item_id,
       item_name: data.item_name,
       item_code: data.item_code,
